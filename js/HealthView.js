@@ -1,7 +1,8 @@
 /**
  * HealthView
  * Encapsulates state, timescale aggregation (D / W / M / 6M / Y),
- * period cycling, and Chart.js rendering for Apple Health metrics.
+ * period cycling, and Chart.js rendering for Steps, Active Energy,
+ * Exercise Minutes, and Weight.
  */
 export class HealthView {
   constructor(containerEl) {
@@ -9,7 +10,7 @@ export class HealthView {
     this.records = [];
     this.currentScale = "W";
     this.periodOffset = 0;
-    this.stepsChart = null;
+    this.charts = {};
     this.isMounted = false;
   }
 
@@ -20,7 +21,7 @@ export class HealthView {
         steps: Number(r.steps) || 0,
         activeEnergy: Number(r.activeEnergy) || 0,
         exerciseMinutes: Number(r.exerciseMinutes) || 0,
-        weight: r.weight !== undefined && r.weight !== null ? Number(r.weight) : null
+        weight: r.weight !== undefined && r.weight !== null && r.weight !== "" ? Number(r.weight) : null
       }))
       .sort((a, b) => a.date.localeCompare(b.date));
   }
@@ -33,7 +34,7 @@ export class HealthView {
     const latest = this.records[this.records.length - 1];
     return {
       value: latest.steps.toLocaleString(),
-      subtitle: `Latest (${this.formatShortDate(latest.date)})`
+      subtitle: `${latest.activeEnergy} kcal · ${latest.exerciseMinutes}m (${this.formatShortDate(latest.date)})`
     };
   }
 
@@ -50,22 +51,13 @@ export class HealthView {
   }
 
   /**
-   * Builds the internal HTML skeleton for the Health view once.
+   * Builds the internal HTML skeleton for all 4 Apple Health metric cards.
    */
   mountMarkup() {
     this.container.innerHTML = `
-      <div class="metric-card">
-        <div class="card-top">
-          <div class="card-title" style="color: var(--orange);">
-            <svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7z" />
-            </svg>
-            <span>Steps</span>
-          </div>
-          <span id="healthPeriodBadge" class="period-badge">7 Days</span>
-        </div>
-
-        <div class="segmented" role="tablist" aria-label="Timescale">
+      <!-- Shared Timescale & Period Controls -->
+      <div class="metric-card" style="margin-bottom: 10px;">
+        <div class="segmented" role="tablist" aria-label="Timescale" style="margin-bottom: 8px;">
           <button data-scale="D" class="scale-tab">D</button>
           <button data-scale="W" class="scale-tab active">W</button>
           <button data-scale="M" class="scale-tab">M</button>
@@ -73,27 +65,14 @@ export class HealthView {
           <button data-scale="Y" class="scale-tab">Y</button>
         </div>
 
-        <div class="summary-block">
-          <div id="healthQualifier" class="qualifier">DAILY AVERAGE</div>
-          <div class="primary-row">
-            <span id="healthPrimaryValue" class="primary-val">--</span>
-            <span class="primary-unit">steps</span>
-          </div>
-          <div id="healthDateRange" class="date-range">--</div>
-        </div>
-
-        <div class="chart-wrap">
-          <canvas id="stepsChartCanvas"></canvas>
-        </div>
-
-        <div class="cycle-bar">
+        <div class="cycle-bar" style="border-top: none; padding-top: 0; margin-top: 0;">
           <button id="healthPrevBtn" class="cycle-btn">
             <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
             </svg>
             Prev
           </button>
-          <span id="healthCycleLabel" class="cycle-label">Current</span>
+          <span id="healthCycleLabel" class="cycle-label">Current · 7 Days</span>
           <button id="healthNextBtn" class="cycle-btn" disabled>
             Next
             <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -102,16 +81,76 @@ export class HealthView {
           </button>
         </div>
       </div>
+
+      <!-- 1. STEPS CARD -->
+      <div class="metric-card" style="margin-bottom: 10px;">
+        <div class="card-top">
+          <div class="card-title" style="color: var(--orange);">Steps</div>
+          <span id="stepsDateRange" class="period-badge">--</span>
+        </div>
+        <div class="summary-block">
+          <div id="stepsQualifier" class="qualifier">DAILY AVERAGE</div>
+          <div class="primary-row">
+            <span id="stepsPrimaryValue" class="primary-val">--</span>
+            <span class="primary-unit">steps</span>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="stepsChartCanvas"></canvas></div>
+      </div>
+
+      <!-- 2. ACTIVE ENERGY CARD -->
+      <div class="metric-card" style="margin-bottom: 10px;">
+        <div class="card-top">
+          <div class="card-title" style="color: var(--red);">Active Energy</div>
+          <span id="energyDateRange" class="period-badge">--</span>
+        </div>
+        <div class="summary-block">
+          <div id="energyQualifier" class="qualifier">DAILY AVERAGE</div>
+          <div class="primary-row">
+            <span id="energyPrimaryValue" class="primary-val">--</span>
+            <span class="primary-unit">kcal</span>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="energyChartCanvas"></canvas></div>
+      </div>
+
+      <!-- 3. EXERCISE MINUTES CARD -->
+      <div class="metric-card" style="margin-bottom: 10px;">
+        <div class="card-top">
+          <div class="card-title" style="color: var(--green);">Exercise Minutes</div>
+          <span id="exerciseDateRange" class="period-badge">--</span>
+        </div>
+        <div class="summary-block">
+          <div id="exerciseQualifier" class="qualifier">DAILY AVERAGE</div>
+          <div class="primary-row">
+            <span id="exercisePrimaryValue" class="primary-val">--</span>
+            <span class="primary-unit">min</span>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="exerciseChartCanvas"></canvas></div>
+      </div>
+
+      <!-- 4. WEIGHT CARD -->
+      <div class="metric-card">
+        <div class="card-top">
+          <div class="card-title" style="color: var(--purple);">Weight</div>
+          <span id="weightDateRange" class="period-badge">--</span>
+        </div>
+        <div class="summary-block">
+          <div id="weightQualifier" class="qualifier">LATEST</div>
+          <div class="primary-row">
+            <span id="weightPrimaryValue" class="primary-val">--</span>
+            <span class="primary-unit">lbs</span>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="weightChartCanvas"></canvas></div>
+      </div>
     `;
 
-    // Attach timescale tab events
     this.container.querySelectorAll("[data-scale]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        this.setScale(btn.dataset.scale);
-      });
+      btn.addEventListener("click", () => this.setScale(btn.dataset.scale));
     });
 
-    // Attach period navigation events
     this.container.querySelector("#healthPrevBtn").addEventListener("click", () => this.shiftPeriod(-1));
     this.container.querySelector("#healthNextBtn").addEventListener("click", () => this.shiftPeriod(1));
 
@@ -137,125 +176,162 @@ export class HealthView {
   render() {
     if (!this.isMounted || !this.records.length) return;
 
-    const nextBtn = this.container.querySelector("#healthNextBtn");
-    nextBtn.disabled = this.periodOffset === 0;
+    this.container.querySelector("#healthNextBtn").disabled = this.periodOffset === 0;
 
-    const series = this.buildScaleSeries(this.currentScale, this.periodOffset);
+    const stepsSeries = this.buildMetricSeries("steps", this.currentScale, this.periodOffset);
+    const energySeries = this.buildMetricSeries("activeEnergy", this.currentScale, this.periodOffset);
+    const exerciseSeries = this.buildMetricSeries("exerciseMinutes", this.currentScale, this.periodOffset);
+    const weightSeries = this.buildWeightSeries(this.currentScale, this.periodOffset);
 
-    this.container.querySelector("#healthQualifier").textContent = series.qualifier;
-    this.container.querySelector("#healthPrimaryValue").textContent = series.headlineValue.toLocaleString();
-    this.container.querySelector("#healthDateRange").textContent = series.dateRangeLabel;
-    this.container.querySelector("#healthPeriodBadge").textContent = series.badgeLabel;
-    this.container.querySelector("#healthCycleLabel").textContent =
-      this.periodOffset === 0
-        ? "Current"
-        : `${Math.abs(this.periodOffset)} period${Math.abs(this.periodOffset) > 1 ? "s" : ""} ago`;
+    const periodPrefix = this.periodOffset === 0
+      ? "Current"
+      : `${Math.abs(this.periodOffset)} period${Math.abs(this.periodOffset) > 1 ? "s" : ""} ago`;
+    this.container.querySelector("#healthCycleLabel").textContent = `${periodPrefix} · ${stepsSeries.badgeLabel}`;
 
-    this.drawStepsChart(series.labels, series.values);
+    // Update Steps
+    this.container.querySelector("#stepsQualifier").textContent = stepsSeries.qualifier;
+    this.container.querySelector("#stepsPrimaryValue").textContent = stepsSeries.headlineValue.toLocaleString();
+    this.container.querySelector("#stepsDateRange").textContent = stepsSeries.dateRangeLabel;
+    this.drawChart("steps", "stepsChartCanvas", "bar", stepsSeries.labels, stepsSeries.values, "#ff9f0a", "steps");
+
+    // Update Active Energy
+    this.container.querySelector("#energyQualifier").textContent = energySeries.qualifier;
+    this.container.querySelector("#energyPrimaryValue").textContent = energySeries.headlineValue.toLocaleString();
+    this.container.querySelector("#energyDateRange").textContent = energySeries.dateRangeLabel;
+    this.drawChart("energy", "energyChartCanvas", "bar", energySeries.labels, energySeries.values, "#ff375f", "kcal");
+
+    // Update Exercise Minutes
+    this.container.querySelector("#exerciseQualifier").textContent = exerciseSeries.qualifier;
+    this.container.querySelector("#exercisePrimaryValue").textContent = exerciseSeries.headlineValue.toLocaleString();
+    this.container.querySelector("#exerciseDateRange").textContent = exerciseSeries.dateRangeLabel;
+    this.drawChart("exercise", "exerciseChartCanvas", "bar", exerciseSeries.labels, exerciseSeries.values, "#30d158", "min");
+
+    // Update Weight
+    this.container.querySelector("#weightQualifier").textContent = weightSeries.qualifier;
+    this.container.querySelector("#weightPrimaryValue").textContent = weightSeries.headlineValue;
+    this.container.querySelector("#weightDateRange").textContent = weightSeries.dateRangeLabel;
+    this.drawChart("weight", "weightChartCanvas", "line", weightSeries.labels, weightSeries.values, "#bf5af2", "lbs");
   }
 
-  buildScaleSeries(scale, offset) {
+  buildMetricSeries(field, scale, offset) {
     const totalDays = this.records.length;
 
     if (scale === "D") {
       const idx = Math.max(0, totalDays - 1 + offset);
       const rec = this.records[idx];
+      const val = rec[field] || 0;
       const hourlyWeights = [0,0,0,0,0,0, 0.02,0.05,0.08,0.06,0.05,0.07, 0.11,0.08,0.06,0.07,0.09,0.10, 0.07,0.05,0.03,0.01,0,0];
       const labels = ["12a","","","","","","6a","","","","","","12p","","","","","","6p","","","","","11p"];
-      const values = hourlyWeights.map(w => Math.round(rec.steps * w));
 
       return {
         qualifier: "TOTAL",
-        headlineValue: rec.steps,
-        dateRangeLabel: this.formatFullDate(rec.date),
+        headlineValue: val,
+        dateRangeLabel: this.formatShortDate(rec.date),
         badgeLabel: offset === 0 ? "Today" : this.formatShortDate(rec.date),
         labels,
-        values
+        values: hourlyWeights.map(w => Math.round(val * w))
       };
     }
 
-    if (scale === "W") {
-      const end = Math.max(7, totalDays + offset * 7);
-      const start = Math.max(0, end - 7);
-      const slice = this.records.slice(start, end);
-      const avg = Math.round(slice.reduce((s, r) => s + r.steps, 0) / slice.length);
+    const windowMap = { W: 7, M: 30, "6M": 182, Y: 365 };
+    const badgeMap = { W: "7 Days", M: "30 Days", "6M": "6 Months", Y: "1 Year" };
+    const span = windowMap[scale];
 
+    const end = Math.max(span, totalDays + offset * span);
+    const start = Math.max(0, end - span);
+    const slice = this.records.slice(start, end);
+    const avg = Math.round(slice.reduce((s, r) => s + (r[field] || 0), 0) / slice.length);
+
+    if (scale === "W") {
       return {
         qualifier: "DAILY AVERAGE",
         headlineValue: avg,
         dateRangeLabel: `${this.formatShortDate(slice[0].date)} – ${this.formatShortDate(slice[slice.length - 1].date)}`,
-        badgeLabel: "7 Days",
+        badgeLabel: badgeMap[scale],
         labels: slice.map(r => this.getWeekdayLetter(r.date)),
-        values: slice.map(r => r.steps)
+        values: slice.map(r => r[field] || 0)
       };
     }
 
     if (scale === "M") {
-      const end = Math.max(30, totalDays + offset * 30);
-      const start = Math.max(0, end - 30);
-      const slice = this.records.slice(start, end);
-      const avg = Math.round(slice.reduce((s, r) => s + r.steps, 0) / slice.length);
-
       return {
         qualifier: "DAILY AVERAGE",
         headlineValue: avg,
         dateRangeLabel: `${this.formatShortDate(slice[0].date)} – ${this.formatShortDate(slice[slice.length - 1].date)}`,
-        badgeLabel: "30 Days",
+        badgeLabel: badgeMap[scale],
         labels: slice.map((r, i) => (i % 5 === 0 ? String(Number(r.date.slice(8, 10))) : "")),
-        values: slice.map(r => r.steps)
+        values: slice.map(r => r[field] || 0)
       };
     }
 
     if (scale === "6M") {
-      const end = Math.max(182, totalDays + offset * 182);
-      const start = Math.max(0, end - 182);
-      const slice = this.records.slice(start, end);
-      const weeks = this.chunkWeeklyAverages(slice);
-      const avg = Math.round(slice.reduce((s, r) => s + r.steps, 0) / slice.length);
-
+      const weeks = this.chunkWeeklyAverages(slice, field);
       return {
         qualifier: "DAILY AVERAGE",
         headlineValue: avg,
         dateRangeLabel: `${this.formatShortDate(slice[0].date)} – ${this.formatShortDate(slice[slice.length - 1].date)}`,
-        badgeLabel: "6 Months",
+        badgeLabel: badgeMap[scale],
         labels: weeks.map((w, i) => (i % 4 === 0 ? this.getMonthAbbrev(w.startDate) : "")),
         values: weeks.map(w => w.avg)
       };
     }
 
-    // Year (Y)
-    const end = Math.max(365, totalDays + offset * 365);
-    const start = Math.max(0, end - 365);
-    const slice = this.records.slice(start, end);
-    const months = this.groupMonthlyAverages(slice);
-    const avg = Math.round(slice.reduce((s, r) => s + r.steps, 0) / slice.length);
-
+    const months = this.groupMonthlyAverages(slice, field);
     return {
       qualifier: "DAILY AVERAGE",
       headlineValue: avg,
       dateRangeLabel: `${this.formatShortDate(slice[0].date)} – ${this.formatShortDate(slice[slice.length - 1].date)}`,
-      badgeLabel: "1 Year",
+      badgeLabel: badgeMap[scale],
       labels: months.map(m => m.label),
       values: months.map(m => m.avg)
     };
   }
 
-  chunkWeeklyAverages(records) {
+  buildWeightSeries(scale, offset) {
+    const valid = this.records.filter(r => r.weight !== null);
+    if (!valid.length) {
+      return { qualifier: "LATEST", headlineValue: "--", dateRangeLabel: "No entries", labels: [], values: [] };
+    }
+
+    const windowMap = { D: 7, W: 7, M: 30, "6M": 182, Y: 365 };
+    const span = windowMap[scale] || 7;
+    const totalDays = this.records.length;
+    const end = Math.max(span, totalDays + offset * span);
+    const start = Math.max(0, end - span);
+
+    const slice = this.records.slice(start, end).filter(r => r.weight !== null);
+    const points = slice.length ? slice : valid.slice(-7);
+    const latest = points[points.length - 1].weight;
+    const minW = Math.min(...points.map(p => p.weight));
+    const maxW = Math.max(...points.map(p => p.weight));
+
+    return {
+      qualifier: `RANGE ${minW.toFixed(1)}–${maxW.toFixed(1)}`,
+      headlineValue: latest.toFixed(1),
+      dateRangeLabel: `${this.formatShortDate(points[0].date)} – ${this.formatShortDate(points[points.length - 1].date)}`,
+      labels: points.map((p, i) =>
+        points.length <= 10 || i % Math.ceil(points.length / 6) === 0 ? this.formatShortDate(p.date) : ""
+      ),
+      values: points.map(p => p.weight)
+    };
+  }
+
+  chunkWeeklyAverages(records, field) {
     const weeks = [];
     for (let i = 0; i < records.length; i += 7) {
       const chunk = records.slice(i, i + 7);
-      const avg = Math.round(chunk.reduce((s, r) => s + r.steps, 0) / chunk.length);
+      const avg = Math.round(chunk.reduce((s, r) => s + (r[field] || 0), 0) / chunk.length);
       weeks.push({ startDate: chunk[0].date, avg });
     }
     return weeks;
   }
 
-  groupMonthlyAverages(records) {
+  groupMonthlyAverages(records, field) {
     const map = new Map();
     records.forEach(r => {
       const ym = r.date.slice(0, 7);
       if (!map.has(ym)) map.set(ym, []);
-      map.get(ym).push(r.steps);
+      map.get(ym).push(r[field] || 0);
     });
     return Array.from(map.entries()).map(([ym, vals]) => ({
       label: this.getMonthAbbrev(`${ym}-01`).charAt(0),
@@ -263,25 +339,33 @@ export class HealthView {
     }));
   }
 
-  drawStepsChart(labels, values) {
-    const canvas = this.container.querySelector("#stepsChartCanvas");
+  drawChart(key, canvasId, chartType, labels, values, color, unit) {
+    const canvas = this.container.querySelector(`#${canvasId}`);
+    if (!canvas) return;
     const ctx = canvas.getContext("2d");
-    if (this.stepsChart) this.stepsChart.destroy();
+    if (this.charts[key]) this.charts[key].destroy();
 
-    this.stepsChart = new Chart(ctx, {
-      type: "bar",
-      data: {
-        labels,
-        datasets: [{
+    const datasetConfig = chartType === "line"
+      ? {
           data: values,
-          backgroundColor: "#ff9f0a",
-          hoverBackgroundColor: "#ffb340",
+          borderColor: color,
+          backgroundColor: color,
+          borderWidth: 2.2,
+          tension: 0.25,
+          pointRadius: values.length > 25 ? 1.5 : 3
+        }
+      : {
+          data: values,
+          backgroundColor: color,
           borderRadius: { topLeft: 4, topRight: 4, bottomLeft: 0, bottomRight: 0 },
           borderSkipped: false,
           barPercentage: values.length > 20 ? 0.72 : 0.55,
           categoryPercentage: 0.85
-        }]
-      },
+        };
+
+    this.charts[key] = new Chart(ctx, {
+      type: chartType,
+      data: { labels, datasets: [datasetConfig] },
       options: {
         responsive: true,
         maintainAspectRatio: false,
@@ -295,7 +379,7 @@ export class HealthView {
             bodyFont: { weight: "700", size: 12 },
             displayColors: false,
             callbacks: {
-              label: ctx => `${ctx.parsed.y.toLocaleString()} steps`
+              label: c => `${c.parsed.y.toLocaleString()} ${unit}`
             }
           }
         },
@@ -312,7 +396,7 @@ export class HealthView {
           },
           y: {
             position: "right",
-            beginAtZero: true,
+            beginAtZero: chartType === "bar",
             border: { display: false },
             grid: { color: "#2c2c2e", lineWidth: 1 },
             ticks: {
@@ -334,15 +418,6 @@ export class HealthView {
 
   formatShortDate(iso) {
     return this.parseLocalDate(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  }
-
-  formatFullDate(iso) {
-    return this.parseLocalDate(iso).toLocaleDateString("en-US", {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-      year: "numeric"
-    });
   }
 
   getWeekdayLetter(iso) {

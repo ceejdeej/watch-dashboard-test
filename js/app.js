@@ -11,8 +11,8 @@ import { FantasyView } from "./FantasyView.js";
  */
 class DashboardApp {
   constructor() {
-    // Paste your Google Apps Script Web App URL here when ready to connect live sheets
-    this.api = new ApiClient("");
+    // Paste your deployed Google Apps Script Web App URL inside the quotes below
+    this.api = new ApiClient("https://script.google.com/macros/s/AKfycby4w7DmzNpS24U2_A0EReCB6xSlbtSc1vAZjlESwEmMSJoC3ZxfUAPVOITL_S4nxGR5/exec");
     this.activeRoute = "hub";
 
     // Instantiate each domain view controller
