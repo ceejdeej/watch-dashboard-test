@@ -412,8 +412,12 @@ export class HealthView {
   }
 
   parseLocalDate(iso) {
-    const [y, m, d] = iso.split("-").map(Number);
-    return new Date(y, m - 1, d);
+    if (typeof iso === "string" && /^\d{4}-\d{2}-\d{2}/.test(iso)) {
+      const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+    const fallback = new Date(iso);
+    return isNaN(fallback.getTime()) ? new Date() : fallback;
   }
 
   formatShortDate(iso) {
