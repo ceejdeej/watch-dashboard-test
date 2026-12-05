@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <!-- 'disabled' prevents watchOS WebKit from forcing Reader Mode or shrinking layout -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Metrics Test</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #000000;
+      color: #f4f4f5;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      padding: 10px;
+    }
+    .card {
+      background: #18181b;
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .label { font-size: 11px; color: #a1a1aa; text-transform: uppercase; }
+    .val { font-size: 20px; font-weight: 700; margin: 2px 0 8px; }
+    .green { color: #34d399; }
+    .amber { color: #fbbf24; }
+    canvas { width: 100% !important; max-height: 130px; }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <div class="label">Screen Time (7d)</div>
+    <div class="val amber">3.2 hrs <span style="font-size:12px;color:#a1a1aa;">today</span></div>
+    <canvas id="stChart"></canvas>
+  </div>
+
+  <div class="card">
+    <div class="label">Protein Target</div>
+    <div class="val green">132g / 140g</div>
+    <canvas id="macroChart"></canvas>
+  </div>
+
+  <div class="card">
+    <div class="label">Portfolio Shift</div>
+    <div class="val green">+1.4% <span style="font-size:12px;color:#a1a1aa;">VOO 64%</span></div>
+    <canvas id="portChart"></canvas>
+  </div>
+
+  <script>
+    const commonOpts = {
+      responsive: true,
+      animation: false, // Prevents watchOS WebKit canvas timeout/lag
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#a1a1aa', font: { size: 9 } }, grid: { display: false } },
+        y: { ticks: { color: '#a1a1aa', font: { size: 9 } }, grid: { color: '#27272a' } }
+      }
+    };
+
+    new Chart(document.getElementById('stChart'), {
+      type: 'bar',
+      data: {
+        labels: ['M','T','W','T','F','S','S'],
+        datasets: [
+          { data: [1.5, 2.0, 1.2, 1.8, 1.4, 2.2, 1.1], backgroundColor: '#34d399' },
+          { data: [2.1, 1.5, 2.8, 1.2, 2.4, 1.9, 2.1], backgroundColor: '#f87171' }
+        ]
+      },
+      options: { ...commonOpts, scales: { x: { ...commonOpts.scales.x, stacked: true }, y: { ...commonOpts.scales.y, stacked: true } } }
+    });
+
+    new Chart(document.getElementById('macroChart'), {
+      type: 'line',
+      data: {
+        labels: ['M','T','W','T','F','S','S'],
+        datasets: [{ data: [128, 141, 119, 135, 138, 122, 132], borderColor: '#38bdf8', tension: 0.3, pointRadius: 2 }]
+      },
+      options: commonOpts
+    });
+
+    new Chart(document.getElementById('portChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['VOO', 'TSLA', 'Tech/MA'],
+        datasets: [{ data: [64, 14, 22], backgroundColor: ['#34d399', '#f87171', '#818cf8'], borderWidth: 0 }]
+      },
+      options: { responsive: true, animation: false, plugins: { legend: { position: 'right', labels: { color: '#e4e4e7', font: { size: 10 }, boxWidth: 10 } } } }
+    });
+  </script>
+</body>
+</html>
