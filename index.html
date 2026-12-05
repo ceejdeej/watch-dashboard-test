@@ -4,178 +4,408 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Command Hub — Health</title>
-  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
-      background-color: #000000;
-      color: #ffffff;
-      -webkit-tap-highlight-color: transparent;
+    :root {
+      --bg: #000000;
+      --card: #1c1c1e;
+      --card-hover: #242426;
+      --surface: #2c2c2e;
+      --border: #2c2c2e;
+      --text: #ffffff;
+      --muted: #8e8e93;
+      --orange: #ff9f0a;
+      --blue: #0a84ff;
+      --green: #30d158;
+      --red: #ff375f;
+      --purple: #bf5af2;
     }
-    /* Custom subtle scrollbar */
-    ::-webkit-scrollbar { width: 4px; height: 4px; }
-    ::-webkit-scrollbar-track { background: #000000; }
-    ::-webkit-scrollbar-thumb { background: #2c2c2e; border-radius: 4px; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    button { font-family: inherit; border: none; background: none; color: inherit; cursor: pointer; }
+    button:disabled { opacity: 0.35; cursor: default; }
+    .hidden { display: none !important; }
+
+    .container {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 12px 10px 24px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      color: var(--blue);
+      font-weight: 600;
+      font-size: 13px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--card);
+      flex-shrink: 0;
+    }
+    .page-title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .badge-ok { color: var(--green); border-color: rgba(48, 209, 88, 0.35); }
+    .badge-sync { color: var(--blue); border-color: rgba(10, 132, 255, 0.35); }
+    .badge-err { color: var(--red); border-color: rgba(255, 55, 95, 0.35); }
+
+    .refresh-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      background: var(--card);
+      color: var(--blue);
+      border: 1px solid var(--border);
+    }
+    .refresh-btn:active { transform: scale(0.94); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinning { animation: spin 0.65s linear infinite; }
+
+    /* Hub Vertical List */
+    .hub-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .hub-tile {
+      width: 100%;
+      text-align: left;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .hub-tile:active { background: var(--card-hover); }
+    .hub-tile.locked {
+      opacity: 0.55;
+      cursor: default;
+    }
+    .tile-left { min-width: 0; }
+    .tile-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .tile-metric-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .tile-val { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+    .tile-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .phase-pill {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      background: var(--surface);
+      padding: 3px 7px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Health Card */
+    .health-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px;
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .card-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--orange);
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .period-badge { font-size: 11px; font-weight: 500; color: var(--muted); }
+
+    /* Segmented Control */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      background: var(--surface);
+      padding: 2px;
+      border-radius: 11px;
+      margin-bottom: 12px;
+    }
+    .scale-tab {
+      padding: 7px 0;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 9px;
+      color: var(--muted);
+    }
+    .scale-tab.active {
+      background: #636366;
+      color: #ffffff;
+    }
+
+    /* Summary Readout */
+    .summary-block { margin-bottom: 10px; }
+    .qualifier {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .primary-row {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      margin-top: 2px;
+    }
+    .primary-val {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .primary-unit { font-size: 13px; font-weight: 600; color: var(--muted); }
+    .date-range { font-size: 11px; font-weight: 500; color: var(--muted); margin-top: 2px; }
+
+    /* Chart */
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      height: 155px;
+      margin-top: 4px;
+    }
+    canvas { width: 100% !important; height: 100% !important; }
+
+    /* Cycle Controls */
+    .cycle-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-top: 10px;
+      margin-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .cycle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      background: var(--surface);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .cycle-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (min-width: 480px) {
+      .container { padding: 20px 18px 32px; }
+      .page-title { font-size: 24px; }
+      .primary-val { font-size: 34px; }
+      .chart-wrap { height: 210px; }
+    }
   </style>
 </head>
-<body class="min-h-screen bg-black text-white antialiased selection:bg-orange-500/30">
+<body>
 
-  <div class="max-w-2xl mx-auto px-3 sm:px-5 py-4 sm:py-6">
+  <div class="container">
     <!-- Top Header -->
-    <header class="flex items-center justify-between mb-5">
-      <div class="flex items-center gap-2.5">
-  <div class="max-w-lg mx-auto px-2.5 sm:px-5 py-3 sm:py-6">
-    <!-- Top Header -->
-    <header class="flex items-center justify-between gap-2 mb-3.5">
-      <div class="flex items-center gap-2 min-w-0">
-        <button id="backBtn" onclick="navigate('hub')" class="hidden inline-flex items-center gap-0.5 text-[#0a84ff] font-semibold text-xs sm:text-sm py-1.5 px-2.5 rounded-full bg-[#1c1c1e] active:opacity-70 shrink-0">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+    <header class="header">
+      <div class="header-left">
+        <button id="backBtn" onclick="navigate('hub')" class="back-btn hidden">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
           Hub
         </button>
-        <h1 id="pageTitle" class="text-lg sm:text-2xl font-extrabold tracking-tight truncate">Command Hub</h1>
+        <h1 id="pageTitle" class="page-title">Command Hub</h1>
       </div>
 
-      <!-- Connection Status & Refresh Controls -->
-      <div class="flex items-center gap-1.5 shrink-0">
-        <div id="dataModeBadge" class="text-[10px] sm:text-[11px] font-semibold px-2 py-1 rounded-full bg-[#1c1c1e] text-[#8e8e93] border border-[#2c2c2e] whitespace-nowrap">
-          Preview
-        </div>
-        <button id="refreshBtn" onclick="refreshData()" title="Refresh data" aria-label="Refresh data" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#1c1c1e] hover:bg-[#2c2c2e] active:scale-95 text-[#0a84ff] border border-[#2c2c2e] transition">
-          <svg id="refreshIcon" class="w-3.5 h-3.5 transition-transform duration-500" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+      <div class="header-right">
+        <div id="dataModeBadge" class="badge">Preview</div>
+        <button id="refreshBtn" onclick="refreshData()" title="Refresh data" aria-label="Refresh data" class="refresh-btn">
+          <svg id="refreshIcon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
         </button>
       </div>
     </header>
 
-    <!-- VIEW 1: LANDING HUB (Single-column vertical list for Apple Watch Ultra readability) -->
-    <main id="hubView" class="flex flex-col gap-2.5">
+    <!-- VIEW 1: LANDING HUB (Single-column vertical list for Apple Watch Ultra) -->
+    <main id="hubView" class="hub-list">
       <!-- Active Category: Apple Health -->
-      <button onclick="navigate('health')" class="w-full text-left bg-[#1c1c1e] hover:bg-[#242426] active:scale-[0.99] transition rounded-2xl px-3.5 py-3 border border-[#2c2c2e] flex items-center justify-between gap-3">
-        <div class="min-w-0">
-          <div class="inline-flex items-center gap-1.5 text-sm font-bold text-[#ff9f0a]">
-            <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      <button onclick="navigate('health')" class="hub-tile">
+        <div class="tile-left">
+          <div class="tile-label" style="color: var(--orange);">
+            <svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
             <span>Health</span>
           </div>
-          <div class="flex items-baseline gap-1.5 mt-1">
-            <span class="text-xl sm:text-2xl font-extrabold tracking-tight" id="hubStepsVal">--</span>
-            <span class="text-[11px] text-[#8e8e93] truncate" id="hubStepsSub">steps</span>
+          <div class="tile-metric-row">
+            <span class="tile-val" id="hubStepsVal">--</span>
+            <span class="tile-sub" id="hubStepsSub">steps</span>
           </div>
         </div>
-        <svg class="w-4 h-4 text-[#8e8e93] shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        <svg width="16" height="16" fill="none" stroke="#8e8e93" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
       </button>
 
       <!-- Placeholder Category: Screen Time -->
-      <div class="w-full bg-[#1c1c1e]/55 rounded-2xl px-3.5 py-3 border border-[#2c2c2e]/60 flex items-center justify-between gap-3 opacity-60">
-        <div class="min-w-0">
-          <div class="inline-flex items-center gap-1.5 text-sm font-bold text-[#0a84ff]">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 7v5l3 2"/></svg>
+      <div class="hub-tile locked">
+        <div class="tile-left">
+          <div class="tile-label" style="color: var(--blue);">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 7v5l3 2"/></svg>
             <span>Screen Time</span>
           </div>
-          <div class="text-xs text-[#8e8e93] mt-0.5 truncate">App usage & splits</div>
+          <div class="tile-sub" style="margin-top: 3px;">App usage & splits</div>
         </div>
-        <span class="text-[10px] uppercase tracking-wider font-semibold text-[#8e8e93] bg-[#2c2c2e] px-2 py-0.5 rounded-md shrink-0">Phase 2</span>
+        <span class="phase-pill">Phase 2</span>
       </div>
 
       <!-- Placeholder Category: 5/3/1 Workouts -->
-      <div class="w-full bg-[#1c1c1e]/55 rounded-2xl px-3.5 py-3 border border-[#2c2c2e]/60 flex items-center justify-between gap-3 opacity-60">
-        <div class="min-w-0">
-          <div class="inline-flex items-center gap-1.5 text-sm font-bold text-[#30d158]">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+      <div class="hub-tile locked">
+        <div class="tile-left">
+          <div class="tile-label" style="color: var(--green);">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
             <span>Training</span>
           </div>
-          <div class="text-xs text-[#8e8e93] mt-0.5 truncate">5/3/1 lifts & conditioning</div>
+          <div class="tile-sub" style="margin-top: 3px;">5/3/1 lifts & conditioning</div>
         </div>
-        <span class="text-[10px] uppercase tracking-wider font-semibold text-[#8e8e93] bg-[#2c2c2e] px-2 py-0.5 rounded-md shrink-0">Phase 3</span>
+        <span class="phase-pill">Phase 3</span>
       </div>
 
       <!-- Placeholder Category: Portfolio -->
-      <div class="w-full bg-[#1c1c1e]/55 rounded-2xl px-3.5 py-3 border border-[#2c2c2e]/60 flex items-center justify-between gap-3 opacity-60">
-        <div class="min-w-0">
-          <div class="inline-flex items-center gap-1.5 text-sm font-bold text-[#bf5af2]">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8"/><path stroke-linecap="round" stroke-linejoin="round" d="M17 7h4v4"/></svg>
+      <div class="hub-tile locked">
+        <div class="tile-left">
+          <div class="tile-label" style="color: var(--purple);">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8"/><path stroke-linecap="round" stroke-linejoin="round" d="M17 7h4v4"/></svg>
             <span>Portfolio</span>
           </div>
-          <div class="text-xs text-[#8e8e93] mt-0.5 truncate">Watchlist & Roth progress</div>
+          <div class="tile-sub" style="margin-top: 3px;">Watchlist & Roth progress</div>
         </div>
-        <span class="text-[10px] uppercase tracking-wider font-semibold text-[#8e8e93] bg-[#2c2c2e] px-2 py-0.5 rounded-md shrink-0">Phase 4</span>
+        <span class="phase-pill">Phase 4</span>
       </div>
     </main>
 
     <!-- VIEW 2: HEALTH -> STEPS (APPLE HEALTH STYLE) -->
-    <section id="healthView" class="hidden space-y-3">
-      <div class="bg-[#1c1c1e] rounded-2xl p-3 sm:p-5 border border-[#2c2c2e]">
-        
-        <!-- Card Header -->
-        <div class="flex items-center justify-between mb-2.5">
-          <div class="flex items-center gap-1.5 text-[#ff9f0a] font-bold text-sm">
-            <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24"><path d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7z"/></svg>
+    <section id="healthView" class="hidden">
+      <div class="health-card">
+        <div class="card-top">
+          <div class="card-title">
+            <svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24"><path d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7z"/></svg>
             <span>Steps</span>
           </div>
-          <span id="periodBadge" class="text-[11px] font-medium text-[#8e8e93]">7 Days</span>
+          <span id="periodBadge" class="period-badge">7 Days</span>
         </div>
 
-        <!-- Apple Health Segmented Timescale Selector (D / W / M / 6M / Y) -->
-        <div class="grid grid-cols-5 bg-[#2c2c2e] p-0.5 rounded-xl mb-3" role="tablist" aria-label="Timescale">
-          <button onclick="setScale('D')" id="tab-D" class="scale-tab py-2 text-xs font-bold rounded-[10px] transition">D</button>
-          <button onclick="setScale('W')" id="tab-W" class="scale-tab py-2 text-xs font-bold rounded-[10px] transition">W</button>
-          <button onclick="setScale('M')" id="tab-M" class="scale-tab py-2 text-xs font-bold rounded-[10px] transition">M</button>
-          <button onclick="setScale('6M')" id="tab-6M" class="scale-tab py-2 text-xs font-bold rounded-[10px] transition">6M</button>
-          <button onclick="setScale('Y')" id="tab-Y" class="scale-tab py-2 text-xs font-bold rounded-[10px] transition">Y</button>
+        <!-- Apple Health Segmented Timescale Selector -->
+        <div class="segmented" role="tablist" aria-label="Timescale">
+          <button onclick="setScale('D')" id="tab-D" class="scale-tab">D</button>
+          <button onclick="setScale('W')" id="tab-W" class="scale-tab active">W</button>
+          <button onclick="setScale('M')" id="tab-M" class="scale-tab">M</button>
+          <button onclick="setScale('6M')" id="tab-6M" class="scale-tab">6M</button>
+          <button onclick="setScale('Y')" id="tab-Y" class="scale-tab">Y</button>
         </div>
 
-        <!-- Apple Health Summary Metric Header -->
-        <div class="mb-2.5">
-          <div id="metricQualifier" class="text-[10px] font-bold tracking-wider uppercase text-[#8e8e93]">DAILY AVERAGE</div>
-          <div class="flex items-baseline gap-1.5 mt-0.5">
-            <span id="metricPrimaryValue" class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">--</span>
-            <span class="text-xs sm:text-sm font-semibold text-[#8e8e93]">steps</span>
+        <!-- Summary Metric Header -->
+        <div class="summary-block">
+          <div id="metricQualifier" class="qualifier">DAILY AVERAGE</div>
+          <div class="primary-row">
+            <span id="metricPrimaryValue" class="primary-val">--</span>
+            <span class="primary-unit">steps</span>
           </div>
-          <div id="metricDateRange" class="text-[11px] sm:text-xs font-medium text-[#8e8e93] mt-0.5">--</div>
+          <div id="metricDateRange" class="date-range">--</div>
         </div>
 
         <!-- Bar Chart Container -->
-        <div class="relative w-full h-40 sm:h-56 mt-1">
+        <div class="chart-wrap">
           <canvas id="stepsChart"></canvas>
         </div>
 
-        <!-- Footer Info / Cycle Controls -->
-        <div class="flex items-center justify-between gap-1 pt-2.5 mt-2.5 border-t border-[#2c2c2e] text-xs text-[#8e8e93]">
-          <button onclick="shiftPeriod(-1)" class="inline-flex items-center gap-0.5 px-2.5 py-2 rounded-xl bg-[#2c2c2e] text-white font-semibold active:opacity-70">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        <!-- Cycle Controls -->
+        <div class="cycle-bar">
+          <button onclick="shiftPeriod(-1)" class="cycle-btn">
+            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
             Prev
           </button>
-          <span id="cycleLabel" class="text-[11px] font-medium text-[#8e8e93] text-center truncate">Current</span>
-          <button id="nextPeriodBtn" onclick="shiftPeriod(1)" class="inline-flex items-center gap-0.5 px-2.5 py-2 rounded-xl bg-[#2c2c2e] text-white font-semibold active:opacity-70 disabled:opacity-35" disabled>
+          <span id="cycleLabel" class="cycle-label">Current</span>
+          <button id="nextPeriodBtn" onclick="shiftPeriod(1)" class="cycle-btn" disabled>
             Next
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
           </button>
         </div>
-
       </div>
     </section>
   </div>
 
   <script>
-    // =========================================================================
-    // CONFIGURATION
-    // Paste your deployed Google Apps Script Web App URL below when ready.
-    // Open your page with #key=YOUR_SECRET_TOKEN in the URL to load live data.
-    // =========================================================================
     const APPS_SCRIPT_URL = "";
 
-    let dailyRecords = [];   // [{ date: "YYYY-MM-DD", steps: 8420 }, ...]
-    let currentScale = "W";  // 'D' | 'W' | 'M' | '6M' | 'Y'
-    let periodOffset = 0;    // 0 = current window, -1 = previous window, etc.
+    let dailyRecords = [];
+    let currentScale = "W";
+    let periodOffset = 0;
     let stepsChartInstance = null;
 
-    // -------------------------------------------------------------------------
-    // 1. DATA INITIALIZATION & MANUAL REFRESH
-    // -------------------------------------------------------------------------
     async function init() {
       await fetchDashboardData(false);
     }
@@ -184,12 +414,12 @@
       const btn = document.getElementById("refreshBtn");
       const icon = document.getElementById("refreshIcon");
       btn.disabled = true;
-      icon.classList.add("animate-spin");
+      icon.classList.add("spinning");
 
       await fetchDashboardData(true);
 
       setTimeout(() => {
-        icon.classList.remove("animate-spin");
+        icon.classList.remove("spinning");
         btn.disabled = false;
       }, 450);
     }
@@ -200,10 +430,7 @@
 
       if (APPS_SCRIPT_URL && secretKey) {
         try {
-          if (isManualRefresh) {
-            setBadge("Syncing...", "text-[#0a84ff] border-[#0a84ff]/30");
-          }
-          // Cache-busting timestamp ensures mobile Safari / watchOS WebKit fetches fresh JSON
+          if (isManualRefresh) setBadge("Syncing...", "badge-sync");
           const cacheBuster = `&t=${Date.now()}`;
           const res = await fetch(`${APPS_SCRIPT_URL}?key=${encodeURIComponent(secretKey)}${cacheBuster}`);
           const json = await res.json();
@@ -212,23 +439,21 @@
               .map(r => ({ date: r.date, steps: Number(r.steps) || 0 }))
               .sort((a, b) => a.date.localeCompare(b.date));
             const timeStr = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-            setBadge(`Synced ${timeStr}`, "text-[#30d158] border-[#30d158]/30");
+            setBadge(`Synced ${timeStr}`, "badge-ok");
           } else {
             throw new Error(json.message || "Empty response");
           }
         } catch (err) {
-          console.warn("Falling back to mock data:", err);
           if (!dailyRecords.length) dailyRecords = generateMockYearData();
-          setBadge("Sync Failed", "text-[#ff375f] border-[#ff375f]/30");
+          setBadge("Sync Failed", "badge-err");
         }
       } else {
         dailyRecords = generateMockYearData();
         const timeStr = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-        setBadge(isManualRefresh ? `Refreshed ${timeStr}` : "Preview Data", "text-[#8e8e93] border-[#2c2c2e]");
+        setBadge(isManualRefresh ? `Refreshed ${timeStr}` : "Preview", "");
       }
 
       updateHubCard();
-      // Preserve current timescale and period offset if user refreshed mid-view
       if (isManualRefresh && !document.getElementById("healthView").classList.contains("hidden")) {
         renderStepsView();
       } else if (!isManualRefresh) {
@@ -236,13 +461,12 @@
       }
     }
 
-    function setBadge(text, extraClasses) {
+    function setBadge(text, stateClass) {
       const el = document.getElementById("dataModeBadge");
       el.textContent = text;
-      el.className = `text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#1c1c1e] border ${extraClasses}`;
+      el.className = `badge ${stateClass}`.trim();
     }
 
-    // Generates 365 days of realistic step counts ending today so D, W, M, 6M, Y all work out of the box
     function generateMockYearData() {
       const records = [];
       const today = new Date();
@@ -266,9 +490,6 @@
       document.getElementById("hubStepsSub").textContent = `Latest (${formatShortDate(latest.date)})`;
     }
 
-    // -------------------------------------------------------------------------
-    // 2. NAVIGATION
-    // -------------------------------------------------------------------------
     function navigate(view) {
       const hubView = document.getElementById("hubView");
       const healthView = document.getElementById("healthView");
@@ -289,23 +510,13 @@
       }
     }
 
-    // -------------------------------------------------------------------------
-    // 3. APPLE HEALTH TIMESCALE LOGIC (D / W / M / 6M / Y)
-    // -------------------------------------------------------------------------
     function setScale(scale) {
       currentScale = scale;
       periodOffset = 0;
 
-      // Update active pill styling
-      document.querySelectorAll(".scale-tab").forEach(btn => {
-        btn.classList.remove("bg-[#636366]", "text-white", "shadow");
-        btn.classList.add("text-[#8e8e93]");
-      });
+      document.querySelectorAll(".scale-tab").forEach(btn => btn.classList.remove("active"));
       const activeBtn = document.getElementById(`tab-${scale}`);
-      if (activeBtn) {
-        activeBtn.classList.remove("text-[#8e8e93]");
-        activeBtn.classList.add("bg-[#636366]", "text-white", "shadow");
-      }
+      if (activeBtn) activeBtn.classList.add("active");
 
       renderStepsView();
     }
@@ -321,7 +532,6 @@
 
       const viewData = buildScaleSeries(currentScale, periodOffset);
 
-      // Apple Health uses "TOTAL" for Day view and "DAILY AVERAGE" for W, M, 6M, Y
       document.getElementById("metricQualifier").textContent = viewData.qualifier;
       document.getElementById("metricPrimaryValue").textContent = viewData.headlineValue.toLocaleString();
       document.getElementById("metricDateRange").textContent = viewData.dateRangeLabel;
@@ -334,7 +544,6 @@
     function buildScaleSeries(scale, offset) {
       const totalDays = dailyRecords.length;
 
-      // DAY (D): Shows hourly breakdown modeled on that day's total steps (since Sheet stores daily totals)
       if (scale === "D") {
         const idx = Math.max(0, totalDays - 1 + offset);
         const rec = dailyRecords[idx];
@@ -352,7 +561,6 @@
         };
       }
 
-      // WEEK (W): 7 daily bars (Sun–Sat / trailing 7 days)
       if (scale === "W") {
         const end = Math.max(7, totalDays + offset * 7);
         const start = Math.max(0, end - 7);
@@ -369,7 +577,6 @@
         };
       }
 
-      // MONTH (M): 30 daily bars
       if (scale === "M") {
         const end = Math.max(30, totalDays + offset * 30);
         const start = Math.max(0, end - 30);
@@ -386,7 +593,6 @@
         };
       }
 
-      // 6 MONTHS (6M): 26 weekly average bars
       if (scale === "6M") {
         const end = Math.max(182, totalDays + offset * 182);
         const start = Math.max(0, end - 182);
@@ -404,7 +610,6 @@
         };
       }
 
-      // YEAR (Y): 12 monthly average bars
       const end = Math.max(365, totalDays + offset * 365);
       const start = Math.max(0, end - 365);
       const slice = dailyRecords.slice(start, end);
@@ -444,9 +649,6 @@
       }));
     }
 
-    // -------------------------------------------------------------------------
-    // 4. CHART.JS RENDERER (Apple Health Styling)
-    // -------------------------------------------------------------------------
     function drawStepsBarChart(labels, values) {
       const ctx = document.getElementById("stepsChart").getContext("2d");
       if (stepsChartInstance) stepsChartInstance.destroy();
@@ -468,14 +670,14 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          animation: false, // Keeps watchOS WebKit fast and responsive
+          animation: false,
           plugins: {
             legend: { display: false },
             tooltip: {
               backgroundColor: "#2c2c2e",
               titleColor: "#8e8e93",
               bodyColor: "#ffffff",
-              bodyFont: { weight: "700", size: 13 },
+              bodyFont: { weight: "700", size: 12 },
               displayColors: false,
               callbacks: {
                 label: ctx => `${ctx.parsed.y.toLocaleString()} steps`
@@ -488,19 +690,16 @@
               border: { color: "#3a3a3c" },
               ticks: {
                 color: "#8e8e93",
-                font: { size: 11, weight: "600" },
+                font: { size: 10, weight: "600" },
                 maxRotation: 0,
                 autoSkip: false
               }
             },
             y: {
-              position: "right", // Apple Health puts Y-axis labels on the right edge
+              position: "right",
               beginAtZero: true,
               border: { display: false },
-              grid: {
-                color: "#2c2c2e",
-                lineWidth: 1
-              },
+              grid: { color: "#2c2c2e", lineWidth: 1 },
               ticks: {
                 color: "#8e8e93",
                 font: { size: 10, weight: "500" },
@@ -513,9 +712,6 @@
       });
     }
 
-    // -------------------------------------------------------------------------
-    // 5. DATE HELPERS
-    // -------------------------------------------------------------------------
     function parseLocalDate(iso) {
       const [y, m, d] = iso.split("-").map(Number);
       return new Date(y, m - 1, d);
@@ -537,6 +733,3 @@
   </script>
 </body>
 </html>
-```
-
-You can interact with the **Preview** tab right now to tap into **Health**, cycle across **D / W / M / 6M / Y** (with `TOTAL` vs. `DAILY AVERAGE` updating automatically just like Apple Health), and step backward/forward through time periods. Whenever you're ready to connect your live data, paste your Apps Script Web App URL into `APPS_SCRIPT_URL`—and let me know how you'd like to refine the Steps tile before we add Active Energy, Exercise Minutes, and Weight.
