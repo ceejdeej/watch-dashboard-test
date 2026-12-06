@@ -1,15 +1,16 @@
 /**
  * FantasyView
  * Renders an Apple Watch-optimized ESPN Fantasy Football scoreboard:
- * Hero live matchup card, starter lineups (mine / opponent),
- * league-wide scoreboard, and standings.
+ * Hero live matchup card with win probability bar, starter lineups
+ * with live NFL scores/kickoff times, league-wide scoreboard, and standings.
  */
 export class FantasyView {
   constructor(containerEl) {
     this.container = containerEl;
     this.data = null;
-    this.activeTab = "lineup";     // "lineup" | "league" | "standings"
+    this.activeTab = "matchup";    // "matchup" | "league" | "scores" | "standings"
     this.lineupSide = "me";        // "me" | "opp"
+    this.expandedPlayers = new Set();
   }
 
   setData(fantasyData) {
@@ -56,8 +57,9 @@ export class FantasyView {
       const statusLabel = !opp ? "BYE WEEK" : (diff > 0 ? `UP +${diff.toFixed(1)}` : (diff < 0 ? `DOWN ${diff.toFixed(1)}` : "TIED"));
       const pillClass = !opp ? "delta-neutral" : (diff > 0 ? "delta-good" : (diff < 0 ? "delta-warn" : "delta-neutral"));
 
-      const totalCombined = myScore + oppScore;
-      const myBarPct = totalCombined > 0 ? Math.min(92, Math.max(8, (myScore / totalCombined) * 100)) : 50;
+      const hasProb = opp && matchup.winProb !== null && matchup.winProb !== undefined;
+      const myProb = hasProb ? matchup.winProb : 50;
+      const oppProb = hasProb ? 100 - myProb : 50;
 
       heroHtml = `
         <div class="metric-card ff-hero-card ${statusClass}" style="margin-bottom: 12px;">
@@ -93,9 +95,16 @@ export class FantasyView {
           </div>
 
           ${opp ? `
-            <div class="ff-bar-track" aria-label="Score margin">
-              <div class="ff-bar-me" style="width: ${myBarPct}%;"></div>
-              <div class="ff-bar-opp" style="width: ${100 - myBarPct}%;"></div>
+            <div class="ff-prob-wrap">
+              <div class="ff-prob-row">
+                <span class="ff-prob-val ${myProb >= 50 ? "is-fav" : ""}">${myProb}%</span>
+                <span class="ff-prob-lbl">WIN PROB</span>
+                <span class="ff-prob-val ${oppProb > 50 ? "is-fav" : ""}">${oppProb}%</span>
+              </div>
+              <div class="ff-bar-track" aria-label="Win probability">
+                <div class="ff-bar-me" style="width: ${Math.max(4, Math.min(96, myProb))}%;"></div>
+                <div class="ff-bar-opp" style="width: ${Math.max(4, Math.min(96, oppProb))}%;"></div>
+              </div>
             </div>
           ` : ""}
         </div>
@@ -104,17 +113,20 @@ export class FantasyView {
 
     const tabsHtml = `
       <div class="ff-subtabs" role="tablist">
-        <button data-ff-tab="lineup" class="ff-tab-btn ${this.activeTab === "lineup" ? "active" : ""}">Lineup</button>
+        <button data-ff-tab="matchup" class="ff-tab-btn ${this.activeTab === "matchup" ? "active" : ""}">Matchup</button>
         <button data-ff-tab="league" class="ff-tab-btn ${this.activeTab === "league" ? "active" : ""}">League</button>
+        <button data-ff-tab="scores" class="ff-tab-btn ${this.activeTab === "scores" ? "active" : ""}">Scores</button>
         <button data-ff-tab="standings" class="ff-tab-btn ${this.activeTab === "standings" ? "active" : ""}">Standings</button>
       </div>
     `;
 
     let bodyHtml = "";
-    if (this.activeTab === "lineup") {
+    if (this.activeTab === "matchup") {
       bodyHtml = this.renderLineupTab(me, opp);
     } else if (this.activeTab === "league") {
       bodyHtml = this.renderLeagueTab(this.data.scoreboard || []);
+    } else if (this.activeTab === "scores") {
+      bodyHtml = this.renderNflScoresTab(this.data.nflGames || []);
     } else {
       bodyHtml = this.renderStandingsTab(this.data.standings || []);
     }
@@ -134,11 +146,24 @@ export class FantasyView {
         this.render();
       });
     });
+
+    this.container.querySelectorAll("[data-toggle-player]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.togglePlayer;
+        if (this.expandedPlayers.has(key)) {
+          this.expandedPlayers.delete(key);
+        } else {
+          this.expandedPlayers.add(key);
+        }
+        this.render();
+      });
+    });
   }
 
   renderLineupTab(me, opp) {
     const team = this.lineupSide === "opp" && opp ? opp : me;
     const starters = (team && team.starters) || [];
+    const teamId = team ? team.id : "t";
 
     return `
       <div class="metric-card">
@@ -153,21 +178,104 @@ export class FantasyView {
         </div>
 
         <div class="ff-list">
-          ${starters.length ? starters.map(p => `
-            <div class="ff-player-row">
-              <div class="ff-player-left">
-                <span class="ff-slot-badge ff-slot-${p.slot.replace(/[^A-Z]/g, "").toLowerCase()}">${p.slot}</span>
-                <div class="ff-player-info">
-                  <div class="ff-player-name">${p.name}</div>
-                  ${p.injury ? `<span class="ff-inj-tag">${p.injury}</span>` : ""}
+          ${starters.length ? starters.map((p, idx) => {
+            const isLive = p.gameState === "in";
+            const isPost = p.gameState === "post";
+            const gameClass = isLive ? "ff-game-live" : (isPost ? "ff-game-post" : "ff-game-pre");
+            const pKey = `${teamId}_${idx}_${p.name}`;
+            const isOpen = this.expandedPlayers.has(pKey);
+            const statText = p.statLine || (p.gameState === "pre" ? "Game has not started yet" : "No stats recorded yet");
+
+            return `
+              <div class="ff-player-card ${isLive ? "is-live-game" : ""}">
+                <div class="ff-player-main">
+                  <div class="ff-player-left">
+                    <span class="ff-slot-badge ff-slot-${p.slot.replace(/[^A-Z]/g, "").toLowerCase()}">${p.slot}</span>
+                    <div class="ff-player-info">
+                      <div class="ff-player-name-row">
+                        <span class="ff-player-name">${p.name}</span>
+                        ${p.injury ? `<span class="ff-inj-tag">${p.injury}</span>` : ""}
+                      </div>
+                      ${p.gameText ? `
+                        <div class="ff-game-line ${gameClass}">
+                          ${isLive ? `<span class="ff-live-dot ${p.inRedZone ? "is-rz" : ""}"></span>` : ""}
+                          <span>${p.gameText}</span>
+                        </div>
+                      ` : ""}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    data-toggle-player="${pKey}"
+                    class="ff-player-right ff-score-btn ${isOpen ? "is-open" : ""}"
+                    aria-expanded="${isOpen}"
+                    aria-label="Toggle stat line for ${p.name}"
+                  >
+                    <div class="ff-player-pts">${this.fmtPts(p.points)}</div>
+                    <div class="ff-player-proj">Proj ${this.fmtPts(p.projected)}</div>
+                  </button>
+                </div>
+                ${isOpen ? `
+                  <div class="ff-stat-drawer">
+                    ${statText}
+                  </div>
+                ` : ""}
+              </div>
+            `;
+          }).join("") : `<div class="scaffold-desc">No starter data available yet.</div>`}
+        </div>
+      </div>
+    `;
+  }
+
+  renderNflScoresTab(nflGames) {
+    return `
+      <div class="metric-card">
+        <div class="card-top">
+          <div class="card-title" style="color: var(--orange);">NFL Scores</div>
+          <span class="period-badge">${nflGames.length} Games</span>
+        </div>
+        <div class="ff-list">
+          ${nflGames.length ? nflGames.map(g => {
+            const isLive = g.state === "in";
+            const isPre = g.state === "pre";
+            const awayScoreNum = Number(g.away.score || 0);
+            const homeScoreNum = Number(g.home.score || 0);
+            const awayLead = !isPre && awayScoreNum > homeScoreNum;
+            const homeLead = !isPre && homeScoreNum > awayScoreNum;
+            const awayPoss = isLive && g.possessionId && g.possessionId === g.away.id;
+            const homePoss = isLive && g.possessionId && g.possessionId === g.home.id;
+
+            return `
+              <div class="ff-nfl-card ${isLive ? "is-live-game" : ""}">
+                <div class="ff-nfl-meta">
+                  <span class="ff-nfl-status ${isLive ? "is-live" : ""}">
+                    ${isLive ? `<span class="ff-live-dot ${g.isRedZone ? "is-rz" : ""}"></span>` : ""}
+                    ${g.detail}
+                  </span>
+                  ${g.downDist ? `<span class="ff-nfl-down">${g.downDist}</span>` : ""}
+                </div>
+
+                <div class="ff-match-line">
+                  <span class="ff-match-team ${awayLead ? "is-lead" : ""}">
+                    ${g.away.abbrev}
+                    ${awayPoss ? `<span class="ff-poss-dot" title="Possession">●</span>` : ""}
+                    <span class="ff-match-rec">${g.away.record}</span>
+                  </span>
+                  <span class="ff-match-pts ${awayLead ? "is-lead" : ""}">${isPre ? "--" : g.away.score}</span>
+                </div>
+
+                <div class="ff-match-line">
+                  <span class="ff-match-team ${homeLead ? "is-lead" : ""}">
+                    ${g.home.abbrev}
+                    ${homePoss ? `<span class="ff-poss-dot" title="Possession">●</span>` : ""}
+                    <span class="ff-match-rec">${g.home.record}</span>
+                  </span>
+                  <span class="ff-match-pts ${homeLead ? "is-lead" : ""}">${isPre ? "--" : g.home.score}</span>
                 </div>
               </div>
-              <div class="ff-player-right">
-                <div class="ff-player-pts">${this.fmtPts(p.points)}</div>
-                <div class="ff-player-proj">Proj ${this.fmtPts(p.projected)}</div>
-              </div>
-            </div>
-          `).join("") : `<div class="scaffold-desc">No starter data available yet.</div>`}
+            `;
+          }).join("") : `<div class="scaffold-desc">No NFL scoreboard games found for this week.</div>`}
         </div>
       </div>
     `;
@@ -190,13 +298,19 @@ export class FantasyView {
               <div class="ff-match-row ${g.isMine ? "is-mine" : ""}">
                 ${a ? `
                   <div class="ff-match-line">
-                    <span class="ff-match-team ${aLead ? "is-lead" : ""}">${a.name} <span class="ff-match-rec">${a.record}</span></span>
+                    <span class="ff-match-team ${aLead ? "is-lead" : ""}">
+                      ${a.name}
+                      <span class="ff-match-rec">${a.record}${a.winProb !== null && a.winProb !== undefined ? ` · ${a.winProb}%` : ""}</span>
+                    </span>
                     <span class="ff-match-pts ${aLead ? "is-lead" : ""}">${this.fmtPts(a.score)}</span>
                   </div>
                 ` : ""}
                 ${h ? `
                   <div class="ff-match-line">
-                    <span class="ff-match-team ${hLead ? "is-lead" : ""}">${h.name} <span class="ff-match-rec">${h.record}</span></span>
+                    <span class="ff-match-team ${hLead ? "is-lead" : ""}">
+                      ${h.name}
+                      <span class="ff-match-rec">${h.record}${h.winProb !== null && h.winProb !== undefined ? ` · ${h.winProb}%` : ""}</span>
+                    </span>
                     <span class="ff-match-pts ${hLead ? "is-lead" : ""}">${this.fmtPts(h.score)}</span>
                   </div>
                 ` : ""}
