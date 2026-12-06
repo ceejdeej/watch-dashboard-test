@@ -57,7 +57,14 @@ export class ApiClient {
     if (this.baseUrl && secretKey) {
       try {
         const url = `${this.baseUrl}?key=${encodeURIComponent(secretKey)}&module=${encodeURIComponent(moduleName)}&t=${Date.now()}`;
-        const response = await fetch(url);
+        const response = await fetch(url, {
+          method: "GET",
+          redirect: "follow",
+          cache: "no-store"
+        });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
         const json = await response.json();
 
         if (json.status !== "ok") {
