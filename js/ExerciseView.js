@@ -1,8 +1,8 @@
 /**
  * ExerciseView
- * Condensed gym-ready 5/3/1 Boring But Big card view.
- * Computes Week 1 (5s), Week 2 (3s), and Week 3 (5/3/1) sets & Res offsets
- * directly from each day's Training Max (TM) and Bodyweight (BW).
+ * Condensed, gym-ready 5/3/1 card view.
+ * Features a 3-column lift matrix (each with Week 1 / 2 / 3 buttons)
+ * and a clean structured table with Exercise, Weight (+ Res), Sets, and Reps.
  */
 export class ExerciseView {
   constructor(containerEl) {
@@ -15,7 +15,7 @@ export class ExerciseView {
     // Standard 5/3/1 + 5x5 FSL percentage schemes
     this.weekSchemes = {
       1: {
-        label: "Week 1 · 5s",
+        label: "Week 1 (5s)",
         sets: [
           { pct: 0.40, sets: "1", reps: "5", tag: "warmup" },
           { pct: 0.50, sets: "1", reps: "5", tag: "warmup" },
@@ -27,7 +27,7 @@ export class ExerciseView {
         ]
       },
       2: {
-        label: "Week 2 · 3s",
+        label: "Week 2 (3s)",
         sets: [
           { pct: 0.40, sets: "1", reps: "5", tag: "warmup" },
           { pct: 0.50, sets: "1", reps: "5", tag: "warmup" },
@@ -39,7 +39,7 @@ export class ExerciseView {
         ]
       },
       3: {
-        label: "Week 3 · 5/3/1",
+        label: "Week 3 (5/3/1)",
         sets: [
           { pct: 0.40, sets: "1", reps: "5", tag: "warmup" },
           { pct: 0.50, sets: "1", reps: "5", tag: "warmup" },
@@ -82,6 +82,14 @@ export class ExerciseView {
     return Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, "");
   }
 
+  parseSetsReps(setsRepsStr) {
+    const parts = String(setsRepsStr || "3×10").split(/[x×]/i);
+    return {
+      sets: (parts[0] || "3").trim(),
+      reps: (parts[1] || "10").trim()
+    };
+  }
+
   render() {
     if (!this.days.length) {
       this.container.innerHTML = `
@@ -107,57 +115,78 @@ export class ExerciseView {
         pctLabel: `${Math.round(s.pct * 100)}%`,
         weightLabel: this.formatNum(weight),
         resLabel: res !== null ? (res > 0 ? `+${this.formatNum(res)}` : this.formatNum(res)) : null,
-        setsReps: `${s.sets} × ${s.reps}`,
+        sets: s.sets,
+        reps: s.reps,
         tag: s.tag
       };
     });
 
     this.container.innerHTML = `
-      <!-- Selector Card: Week & Training Day -->
+      <!-- 3-Column Lift & Week Selector Matrix -->
       <div class="metric-card" style="margin-bottom: 10px;">
-        <div class="ex-selector-group">
-          <div class="ex-selector-label">CYCLE WEEK</div>
-          <div class="ex-pill-row">
-            ${[1, 2, 3].map(w => `
-              <button data-week="${w}" class="ex-pill ${this.selectedWeek === w ? "active" : ""}">
-                W${w} · ${w === 1 ? "5s" : w === 2 ? "3s" : "5/3/1"}
-              </button>
-            `).join("")}
-          </div>
-        </div>
-
-        <div class="ex-selector-group" style="margin-top: 10px;">
-          <div class="ex-selector-label">TRAINING DAY</div>
-          <div class="ex-pill-row">
-            ${this.days.map(d => `
-              <button data-day="${d.day}" class="ex-pill ${activeDay.day === d.day ? "active" : ""}">
-                D${d.day} · ${d.title}
-              </button>
-            `).join("")}
-          </div>
+        <div class="ex-matrix" style="grid-template-columns: repeat(${this.days.length}, 1fr);">
+          ${this.days.map(d => {
+            const isDayActive = d.day === activeDay.day;
+            return `
+              <div class="ex-matrix-col ${isDayActive ? "active-col" : ""}">
+                <div class="ex-matrix-title">${d.title}</div>
+                <div class="ex-week-btns">
+                  ${[1, 2, 3].map(w => {
+                    const isSelected = isDayActive && this.selectedWeek === w;
+                    return `
+                      <button
+                        data-select-day="${d.day}"
+                        data-select-week="${w}"
+                        class="ex-wk-btn ${isSelected ? "active" : ""}"
+                        aria-label="${d.title} Week ${w}"
+                      >${w}</button>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+            `;
+          }).join("")}
         </div>
       </div>
 
-      <!-- Main Lift Card -->
+      <!-- Main Lift Workout Card -->
       <div class="metric-card" style="margin-bottom: 10px;">
-        <div class="card-top">
-          <div class="card-title" style="color: var(--green);">${activeDay.mainLift}</div>
-          <span class="period-badge">TM ${this.formatNum(activeDay.tm)}${activeDay.bw ? ` · BW ${this.formatNum(activeDay.bw)}` : ""}</span>
+        <div class="ex-card-header">
+          <div>
+            <div class="ex-card-title">${activeDay.mainLift}</div>
+            <div class="ex-card-sub">${scheme.label} · TM ${this.formatNum(activeDay.tm)}${activeDay.bw ? ` · BW ${this.formatNum(activeDay.bw)}` : ""}</div>
+          </div>
+          <span class="ex-tag-pill">MAIN</span>
         </div>
 
-        <div class="ex-table">
+        <div class="ex-grid-head">
+          <span>EXERCISE / %</span>
+          <span class="ex-col-right">WEIGHT</span>
+          <span class="ex-col-center">SETS</span>
+          <span class="ex-col-center">REPS</span>
+        </div>
+
+        <div class="ex-list">
           ${computedSets.map(row => {
             const done = this.completedSets.has(row.id);
-            const rowClass = row.tag === "amrap" ? "ex-row amrap-row" : (row.tag === "warmup" ? "ex-row warmup-row" : "ex-row");
+            const isAmrap = row.tag === "amrap";
+            const isWarmup = row.tag === "warmup";
+            const isFsl = row.tag === "fsl";
+            const stageName = isWarmup ? "Warm-up" : (isFsl ? "Supplemental" : (isAmrap ? "Top Set" : "Working"));
+
             return `
-              <button data-toggle-set="${row.id}" class="${rowClass} ${done ? "done" : ""}">
-                <span class="ex-check">${done ? "✓" : ""}</span>
-                <span class="ex-pct">${row.pctLabel}</span>
-                <span class="ex-weight">
-                  ${row.weightLabel}
-                  ${row.resLabel !== null ? `<span class="ex-res">(${row.resLabel})</span>` : ""}
-                </span>
-                <span class="ex-reps">${row.setsReps}</span>
+              <button data-toggle-set="${row.id}" class="ex-grid-row ${isWarmup ? "is-warmup" : ""} ${isAmrap ? "is-amrap" : ""} ${done ? "done" : ""}">
+                <div class="ex-cell-name">
+                  <span class="ex-check">${done ? "✓" : ""}</span>
+                  <span class="ex-pct-badge">${row.pctLabel}</span>
+                  <span class="ex-stage-label">${stageName}</span>
+                </div>
+                <div class="ex-cell-weight">
+                  <span class="ex-wt-num">${row.weightLabel}</span>
+                  ${row.resLabel !== null ? `<span class="ex-res-pill">${row.resLabel}</span>` : ""}
+                </div>
+                <div class="ex-cell-num">${row.sets}</div>
+                <div class="ex-cell-num ${isAmrap ? "ex-amrap-reps" : ""}">${row.reps}</div>
               </button>
             `;
           }).join("")}
@@ -166,21 +195,37 @@ export class ExerciseView {
 
       <!-- Assistance Card -->
       <div class="metric-card">
-        <div class="card-top">
-          <div class="card-title" style="color: var(--blue);">Assistance</div>
-          <span class="period-badge">${scheme.label}</span>
+        <div class="ex-card-header">
+          <div>
+            <div class="ex-card-title" style="color: var(--blue);">Assistance</div>
+            <div class="ex-card-sub">Accessory volume</div>
+          </div>
+          <span class="ex-tag-pill ex-tag-blue">ACCESSORY</span>
         </div>
 
-        <div class="ex-table">
+        <div class="ex-grid-head">
+          <span>EXERCISE</span>
+          <span class="ex-col-right">WEIGHT</span>
+          <span class="ex-col-center">SETS</span>
+          <span class="ex-col-center">REPS</span>
+        </div>
+
+        <div class="ex-list">
           ${activeDay.assistance.map((item, idx) => {
             const id = `w${this.selectedWeek}-d${activeDay.day}-a${idx}`;
             const done = this.completedSets.has(id);
+            const sr = this.parseSetsReps(item.setsReps);
             return `
-              <button data-toggle-set="${id}" class="ex-row ${done ? "done" : ""}">
-                <span class="ex-check">${done ? "✓" : ""}</span>
-                <span class="ex-assist-name">${item.name}</span>
-                <span class="ex-assist-load">${item.weight}</span>
-                <span class="ex-reps">${item.setsReps}</span>
+              <button data-toggle-set="${id}" class="ex-grid-row ${done ? "done" : ""}">
+                <div class="ex-cell-name">
+                  <span class="ex-check">${done ? "✓" : ""}</span>
+                  <span class="ex-ex-title">${item.name}</span>
+                </div>
+                <div class="ex-cell-weight">
+                  <span class="ex-wt-num ex-wt-accent">${item.weight}</span>
+                </div>
+                <div class="ex-cell-num">${sr.sets}</div>
+                <div class="ex-cell-num">${sr.reps}</div>
               </button>
             `;
           }).join("")}
@@ -188,18 +233,11 @@ export class ExerciseView {
       </div>
     `;
 
-    // Week selector listeners
-    this.container.querySelectorAll("[data-week]").forEach(btn => {
+    // Combined Lift + Week selector buttons
+    this.container.querySelectorAll("[data-select-day]").forEach(btn => {
       btn.addEventListener("click", () => {
-        this.selectedWeek = Number(btn.dataset.week);
-        this.render();
-      });
-    });
-
-    // Day selector listeners
-    this.container.querySelectorAll("[data-day]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        this.selectedDay = Number(btn.dataset.day);
+        this.selectedDay = Number(btn.dataset.selectDay);
+        this.selectedWeek = Number(btn.dataset.selectWeek);
         this.render();
       });
     });
