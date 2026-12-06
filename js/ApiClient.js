@@ -148,6 +148,27 @@ export class ApiClient {
       ];
     }
 
+    if (moduleName === "stocks") {
+      return {
+        overview: {
+          totalValue: 1432.80,
+          dayChange: 12.45,
+          dayPct: 0.88
+        },
+        holdings: [
+          { ticker: "VOO", label: "S&P 500 ETF", price: 548.20, value: 785.40, dayChange: 6.40, changePct: 0.82, weightPct: 54.8 },
+          { ticker: "QQQM", label: "Nasdaq 100", price: 214.50, value: 365.10, dayChange: 4.85, changePct: 1.35, weightPct: 25.5 },
+          { ticker: "VXUS", label: "Intl Stock", price: 64.10, value: 182.30, dayChange: -0.45, changePct: -0.25, weightPct: 12.7 },
+          { ticker: "SGOV", label: "Treasury Cash", price: 100.05, value: 100.00, dayChange: 0.02, changePct: 0.02, weightPct: 7.0 }
+        ],
+        watchlist: [
+          { ticker: "NVDA", label: "NVIDIA", price: 142.60, changePct: 2.14 },
+          { ticker: "MSFT", label: "Microsoft", price: 438.90, changePct: -0.42 },
+          { ticker: "AAPL", label: "Apple", price: 236.40, changePct: 0.65 }
+        ]
+      };
+    }
+
     return null;
   }
 }
