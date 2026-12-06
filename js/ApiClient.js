@@ -76,7 +76,10 @@ export class ApiClient {
           throw new Error(json.message || "Backend returned non-ok status");
         }
 
-        const slice = json[moduleName] ?? null;
+        let slice = json[moduleName] ?? null;
+        if (moduleName === "fantasy" && slice) {
+          slice = await this.hydrateNflScoreboardIfNeeded(slice);
+        }
         const cached = this.saveCachedModule(moduleName, slice);
         return { source: "live", data: slice, syncedAt: cached.syncedAt };
       } catch (error) {
@@ -95,6 +98,158 @@ export class ApiClient {
       data: this.buildFallbackModule(moduleName),
       syncedAt: null
     };
+  }
+
+  /**
+   * Direct browser/Watch fallback for ESPN's public CORS-enabled NFL scoreboard
+   * in case Google Apps Script's shared IPs are rate-limited on game day.
+   */
+  async hydrateNflScoreboardIfNeeded(fantasyData) {
+    if (Array.isArray(fantasyData.nflGames) && fantasyData.nflGames.length > 0) {
+      return fantasyData;
+    }
+
+    try {
+      const resp = await fetch("https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard");
+      if (!resp.ok) return fantasyData;
+      const json = await resp.json();
+      if (!json || !Array.isArray(json.events) || !json.events.length) return fantasyData;
+
+      const gameMap = {};
+      const games = [];
+
+      json.events.forEach(ev => {
+        const comp = ev.competitions && ev.competitions[0];
+        if (!comp || !Array.isArray(comp.competitors) || comp.competitors.length < 2) return;
+
+        const status = comp.status || {};
+        const statusType = status.type || {};
+        const state = statusType.state || "pre";
+        const rawDetail = String(statusType.shortDetail || "")
+          .replace(/\s+(EST|EDT|CST|CDT|MST|MDT|PST|PDT)\b/g, "")
+          .trim();
+        const cleanTime = rawDetail.replace(/^\d{1,2}\/\d{1,2}\s*-\s*/, "");
+        const situation = comp.situation || {};
+
+        let remFrac = 0;
+        if (state === "pre") {
+          remFrac = 1.0;
+        } else if (state === "in") {
+          const period = Number(status.period) || 1;
+          const clockSec = Number(status.clock) || 0;
+          const secLeft = period <= 4
+            ? Math.max(0, (4 - period) * 900 + clockSec)
+            : Math.min(300, Math.max(60, clockSec));
+          remFrac = Math.max(0.02, Math.min(1.0, secLeft / 3600));
+        }
+
+        const homeComp = comp.competitors.find(c => c.homeAway === "home") || comp.competitors[0];
+        const awayComp = comp.competitors.find(c => c.homeAway === "away") || comp.competitors[1];
+
+        const mapComp = (c) => ({
+          id: String((c.team && c.team.id) || ""),
+          abbrev: (c.team && c.team.abbreviation) || "",
+          name: (c.team && c.team.shortDisplayName) || (c.team && c.team.displayName) || "",
+          score: c.score !== undefined && c.score !== null ? String(c.score) : "0",
+          record: Array.isArray(c.records) && c.records[0] ? c.records[0].summary : "",
+          winner: Boolean(c.winner)
+        });
+
+        const away = mapComp(awayComp);
+        const home = mapComp(homeComp);
+        const possessionId = state === "in" && situation.possession ? String(situation.possession) : "";
+
+        games.push({
+          id: String(ev.id || ""),
+          state,
+          detail: state === "pre" ? cleanTime : rawDetail,
+          downDist: state === "in" ? String(situation.shortDownDistanceText || "").trim() : "",
+          isRedZone: Boolean(state === "in" && situation.isRedZone),
+          possessionId,
+          away,
+          home
+        });
+
+        [[homeComp, awayComp], [awayComp, homeComp]].forEach(([teamComp, oppComp]) => {
+          const teamId = Number(teamComp.team && teamComp.team.id);
+          if (!teamId) return;
+
+          const teamAbbrev = (teamComp.team && teamComp.team.abbreviation) || "";
+          const oppAbbrev = (oppComp.team && oppComp.team.abbreviation) || "";
+          const vsPrefix = teamComp.homeAway === "home" ? "vs" : "@";
+          const teamScore = teamComp.score || "0";
+          const oppScore = oppComp.score || "0";
+          const inRedZone = Boolean(
+            state === "in" &&
+            situation.isRedZone &&
+            String(situation.possession) === String(teamId)
+          );
+
+          let gameText = "";
+          if (state === "in") {
+            gameText = `${teamAbbrev} ${teamScore}-${oppScore} ${oppAbbrev} · ${rawDetail}`;
+          } else if (state === "post") {
+            gameText = `Final · ${teamAbbrev} ${teamScore}-${oppScore} ${oppAbbrev}`;
+          } else {
+            gameText = `${vsPrefix} ${oppAbbrev} · ${cleanTime}`;
+          }
+
+          gameMap[teamId] = { state, text: gameText, inRedZone, remFrac };
+        });
+      });
+
+      const stateOrder = { in: 0, pre: 1, post: 2 };
+      games.sort((a, b) => (stateOrder[a.state] ?? 3) - (stateOrder[b.state] ?? 3));
+      fantasyData.nflGames = games;
+
+      // Enrich starters & recalculate exact clock-weighted win probability
+      const slotStdDev = { 0: 10.5, 2: 10.0, 4: 10.5, 6: 8.0, 7: 10.0, 16: 7.5, 17: 5.5, 23: 10.0 };
+      const enrichSide = (side) => {
+        if (!side || !Array.isArray(side.starters)) return 0;
+        let remVar = 0;
+        side.starters.forEach(p => {
+          const info = p.proTeamId ? gameMap[p.proTeamId] : null;
+          if (info) {
+            p.gameState = info.state;
+            p.gameText = info.text;
+            p.inRedZone = info.inRedZone;
+            if (info.remFrac > 0) {
+              const sd = slotStdDev[p.slotId] || 9.5;
+              remVar += info.remFrac * sd * sd;
+            }
+          } else if (p.proTeamId) {
+            p.gameState = "bye";
+            p.gameText = "BYE";
+            p.inRedZone = false;
+          }
+        });
+        return remVar;
+      };
+
+      if (fantasyData.myMatchup && fantasyData.myMatchup.me && fantasyData.myMatchup.opp) {
+        const me = fantasyData.myMatchup.me;
+        const opp = fantasyData.myMatchup.opp;
+        const totalVar = enrichSide(me) + enrichSide(opp);
+        if (totalVar <= 0.01) {
+          fantasyData.myMatchup.winProb = me.score > opp.score ? 100 : (me.score < opp.score ? 0 : 50);
+        } else {
+          const myProj = me.projected > 0 ? me.projected : me.score;
+          const oppProj = opp.projected > 0 ? opp.projected : opp.score;
+          const expDiff = (me.score - opp.score) + 0.80 * ((myProj - me.score) - (oppProj - opp.score));
+          const z = expDiff / Math.sqrt(totalVar);
+          const sign = z < 0 ? -1 : 1;
+          const x = Math.abs(z) / Math.SQRT2;
+          const t = 1 / (1 + 0.3275911 * x);
+          const erf = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+          const prob = 0.5 * (1 + sign * erf);
+          fantasyData.myMatchup.winProb = Math.max(1, Math.min(99, Math.round(prob * 100)));
+        }
+      }
+    } catch (e) {
+      console.warn("Direct NFL scoreboard fallback failed:", e);
+    }
+
+    return fantasyData;
   }
 
   buildFallbackModule(moduleName) {
