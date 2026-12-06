@@ -51,7 +51,7 @@ margin: 0 auto;
 padding: 12px 10px 24px;
 }
 
-/* Header */
+/* Top Header */
 .header {
 display: flex;
 align-items: center;
@@ -107,9 +107,20 @@ border: 1px solid var(--border);
 white-space: nowrap;
 }
 
-.badge-ok { color: var(--green); border-color: rgba(48, 209, 88, 0.35); }
-.badge-sync { color: var(--blue); border-color: rgba(10, 132, 255, 0.35); }
-.badge-err { color: var(--red); border-color: rgba(255, 55, 95, 0.35); }
+.badge-ok {
+color: var(--green);
+border-color: rgba(48, 209, 88, 0.35);
+}
+
+.badge-sync {
+color: var(--blue);
+border-color: rgba(10, 132, 255, 0.35);
+}
+
+.badge-err {
+color: var(--red);
+border-color: rgba(255, 55, 95, 0.35);
+}
 
 .refresh-btn {
 display: inline-flex;
@@ -128,14 +139,16 @@ transform: scale(0.94);
 }
 
 @keyframes spin {
-to { transform: rotate(360deg); }
+to {
+transform: rotate(360deg);
+}
 }
 
 .spinning {
 animation: spin 0.65s linear infinite;
 }
 
-/* Landing Dashboard List */
+/* Landing Dashboard Vertical Stack */
 .hub-list {
 display: flex;
 flex-direction: column;
@@ -204,8 +217,9 @@ border-radius: 6px;
 flex-shrink: 0;
 }
 
-/* Shared Metric Cards */
-.metric-card {
+/* Metric Cards */
+.metric-card,
+.scaffold-card {
 background: var(--card);
 border: 1px solid var(--border);
 border-radius: 16px;
@@ -233,21 +247,20 @@ font-weight: 500;
 color: var(--muted);
 }
 
-/* Apple Health Segmented Control */
+/* Apple Health Segmented Control (W | M | 6M | Y) */
 .segmented {
 display: grid;
-grid-template-columns: repeat(5, 1fr);
+grid-template-columns: repeat(4, 1fr);
 background: var(--surface);
 padding: 2px;
-border-radius: 11px;
-margin-bottom: 12px;
+border-radius: 9px;
 }
 
 .scale-tab {
-padding: 7px 0;
-font-size: 12px;
+padding: 5px 8px;
+font-size: 11px;
 font-weight: 700;
-border-radius: 9px;
+border-radius: 7px;
 color: var(--muted);
 }
 
@@ -256,9 +269,46 @@ background: #636366;
 color: #ffffff;
 }
 
-/* Summary Readout */
-.summary-block {
+/* Summary Readout + Inline Controls */
+.summary-row-split {
+display: flex;
+align-items: flex-end;
+justify-content: space-between;
+gap: 8px;
 margin-bottom: 10px;
+}
+
+.summary-block {
+min-width: 0;
+}
+
+.inline-controls {
+display: flex;
+flex-direction: column;
+align-items: flex-end;
+gap: 5px;
+flex-shrink: 0;
+}
+
+.inline-nav {
+display: inline-flex;
+align-items: center;
+gap: 4px;
+}
+
+.icon-nav-btn {
+display: inline-flex;
+align-items: center;
+justify-content: center;
+width: 26px;
+height: 24px;
+border-radius: 7px;
+background: var(--surface);
+color: #ffffff;
+}
+
+.icon-nav-btn:active {
+background: #3a3a3c;
 }
 
 .qualifier {
@@ -308,45 +358,7 @@ width: 100% !important;
 height: 100% !important;
 }
 
-/* Period Cycle Controls */
-.cycle-bar {
-display: flex;
-align-items: center;
-justify-content: space-between;
-gap: 6px;
-padding-top: 10px;
-margin-top: 10px;
-border-top: 1px solid var(--border);
-}
-
-.cycle-btn {
-display: inline-flex;
-align-items: center;
-gap: 3px;
-padding: 7px 11px;
-border-radius: 10px;
-background: var(--surface);
-color: #ffffff;
-font-size: 12px;
-font-weight: 600;
-}
-
-.cycle-label {
-font-size: 11px;
-font-weight: 500;
-color: var(--muted);
-text-align: center;
-}
-
-/* Placeholder Scaffolding Card */
-.scaffold-card {
-background: var(--card);
-border: 1px dashed #3a3a3c;
-border-radius: 16px;
-padding: 18px 14px;
-text-align: center;
-}
-
+/* Scaffold Placeholder Views */
 .scaffold-title {
 font-size: 15px;
 font-weight: 700;
@@ -360,8 +372,19 @@ line-height: 1.45;
 }
 
 @media (min-width: 480px) {
-.container { padding: 20px 18px 32px; }
-.page-title { font-size: 24px; }
-.primary-val { font-size: 34px; }
-.chart-wrap { height: 210px; }
+.container {
+padding: 20px 18px 32px;
+}
+
+.page-title {
+font-size: 24px;
+}
+
+.primary-val {
+font-size: 34px;
+}
+
+.chart-wrap {
+height: 200px;
+}
 }
