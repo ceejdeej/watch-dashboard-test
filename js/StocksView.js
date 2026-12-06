@@ -51,6 +51,43 @@ export class StocksView {
     return `${sign}${num.toFixed(2)}%`;
   }
 
+  getTickerColor(ticker, fallbackIdx = 0) {
+    const brandColors = {
+      VOO: "#a81c2b",   // Vanguard Burgundy
+      VXUS: "#d44b5a",  // Vanguard Crimson/Rose (distinguishable from VOO)
+      TSLA: "#e82127",  // Tesla Red
+      NVDA: "#76b900",  // Nvidia Green
+      AMZN: "#ff9900",  // Amazon Orange
+      GOOG: "#4285f4",  // Google Blue
+      GOOGL: "#4285f4", // Google Blue
+      MA: "#ff5f00",    // Mastercard Orange
+      SOFI: "#00b4d8",  // SoFi Teal
+      QQQ: "#0a84ff",   // Invesco Blue
+      QQQM: "#0a84ff",  // Invesco Blue
+      ANT: "#d97757",   // Anthropic Terracotta
+      SPCX: "#6495ed",  // SpaceX Steel Blue
+      AAPL: "#d1d1d6",  // Apple Silver
+      MSFT: "#00a4ef",  // Microsoft Blue
+      META: "#1877f2",  // Meta Blue
+      CASH: "#30d158",  // Cash Green
+      SGOV: "#30d158"   // Treasury Green
+    };
+
+    const fallbackPalette = [
+      "#bf5af2",
+      "#0a84ff",
+      "#30d158",
+      "#ff9f0a",
+      "#64d2ff",
+      "#ff375f",
+      "#ffd60a",
+      "#ac8e68"
+    ];
+
+    const key = String(ticker || "").trim().toUpperCase();
+    return brandColors[key] || fallbackPalette[fallbackIdx % fallbackPalette.length];
+  }
+
   render() {
     if (!this.overview && !this.holdings.length && !this.watchlist.length) {
       this.container.innerHTML = `
@@ -69,18 +106,6 @@ export class StocksView {
     const dayPct = this.overview ? this.overview.dayPct : 0;
     const isUp = dayChg >= 0;
 
-    // Distinct high-contrast palette for portfolio allocation bar & holding accents
-    const palette = [
-      "#bf5af2", // Purple
-      "#0a84ff", // Blue
-      "#30d158", // Green
-      "#ff9f0a", // Orange
-      "#64d2ff", // Cyan
-      "#ff375f", // Pink/Red
-      "#ffd60a", // Yellow
-      "#ac8e68"  // Warm Taupe
-    ];
-
     const topLegend = this.holdings.slice(0, 4);
 
     this.container.innerHTML = `
@@ -96,7 +121,7 @@ export class StocksView {
             <span class="stk-hero-val">$${this.formatMoney(totalVal)}</span>
           </div>
           <div class="stk-day-row">
-            <span class="delta-pill ${isUp ? "delta-good" : "delta-warn"}">
+            <span class="delta-pill stk-hero-delta ${isUp ? "delta-good" : "delta-warn"}">
               ${this.formatSignedMoney(dayChg)} (${this.formatSignedPct(dayPct)})
             </span>
             <span class="stk-today-lbl">Today</span>
@@ -109,7 +134,7 @@ export class StocksView {
               ${this.holdings.map((h, idx) => `
                 <div
                   class="stk-alloc-seg"
-                  style="width: ${Math.max(h.weightPct, 1.2)}%; background: ${palette[idx % palette.length]};"
+                  style="width: ${Math.max(h.weightPct, 1.5)}%; background: ${this.getTickerColor(h.ticker, idx)};"
                   title="${h.ticker}: ${h.weightPct.toFixed(1)}%"
                 ></div>
               `).join("")}
@@ -117,7 +142,7 @@ export class StocksView {
             <div class="stk-alloc-legend">
               ${topLegend.map((h, idx) => `
                 <span class="stk-legend-item">
-                  <span class="stk-legend-dot" style="background: ${palette[idx % palette.length]};"></span>
+                  <span class="stk-legend-dot" style="background: ${this.getTickerColor(h.ticker, idx)};"></span>
                   ${h.ticker} ${h.weightPct.toFixed(0)}%
                 </span>
               `).join("")}
@@ -138,7 +163,7 @@ export class StocksView {
             ${this.holdings.map((h, idx) => {
               const hasChg = h.changePct !== null && h.changePct !== undefined;
               const up = hasChg && h.changePct >= 0;
-              const accent = palette[idx % palette.length];
+              const accent = this.getTickerColor(h.ticker, idx);
               return `
                 <div class="stk-row">
                   <div class="stk-row-leading">
@@ -149,7 +174,7 @@ export class StocksView {
                         <span class="stk-price-tag">$${this.formatMoney(h.price)}</span>
                       </div>
                       <div class="stk-secondary-txt ${hasChg ? (up ? "pos" : "neg") : ""}">
-                        ${hasChg ? `${this.formatSignedPct(h.changePct)} (${this.formatSignedMoney(h.dayChange)})` : h.label}
+                        ${hasChg ? `${this.formatSignedPct(h.changePct)} · ${this.formatSignedMoney(h.dayChange)}` : h.label}
                       </div>
                     </div>
                   </div>
@@ -173,14 +198,18 @@ export class StocksView {
           </div>
 
           <div class="stk-list">
-            ${this.watchlist.map(w => {
+            ${this.watchlist.map((w, idx) => {
               const hasChg = w.changePct !== null && w.changePct !== undefined;
               const up = hasChg && w.changePct >= 0;
+              const accent = this.getTickerColor(w.ticker, idx);
               return `
                 <div class="stk-row">
-                  <div class="stk-row-left">
-                    <div class="stk-primary-txt">${w.ticker}</div>
-                    <div class="stk-secondary-txt">${w.label}</div>
+                  <div class="stk-row-leading">
+                    <span class="stk-accent-bar" style="background: ${accent};"></span>
+                    <div class="stk-row-left">
+                      <div class="stk-primary-txt">${w.ticker}</div>
+                      <div class="stk-secondary-txt">${w.label}</div>
+                    </div>
                   </div>
                   <div class="stk-row-right">
                     <div class="stk-val-txt">$${this.formatMoney(w.price)}</div>
