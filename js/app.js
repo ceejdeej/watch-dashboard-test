@@ -28,7 +28,7 @@ class DashboardApp {
       health: "Health",
       exercise: "Exercise",
       stocks: "Stocks",
-      fantasy: "Fantasy Football"
+      fantasy: "Fantasy"
     };
   }
 
@@ -148,7 +148,8 @@ class DashboardApp {
     const map = {
       health: "hubHealthSync",
       exercise: "hubExerciseSync",
-      stocks: "hubStocksSync"
+      stocks: "hubStocksSync",
+      fantasy: "hubFantasySync"
     };
     const el = document.getElementById(map[moduleName]);
     if (!el) return;
@@ -169,7 +170,7 @@ class DashboardApp {
   /**
    * Switch visible section between Landing Dashboard and a category module.
    * - Health & Exercise: load from cache if available; fetch only if uncached.
-   * - Stocks: always fetch live quotes on open.
+   * - Stocks & Fantasy: always fetch live scores/quotes on open.
    */
   async navigate(route) {
     this.activeRoute = route;
@@ -199,8 +200,8 @@ class DashboardApp {
         this.setBadge(`Synced ${t}`, "badge-ok");
       }
 
-      // Stocks always live-syncs; Health & Exercise sync only if not yet cached
-      if (route === "stocks" || (!cached && this.api.isConfigured())) {
+      // Stocks & Fantasy always live-sync; Health & Exercise sync only if not yet cached
+      if (route === "stocks" || route === "fantasy" || (!cached && this.api.isConfigured())) {
         await this.syncModule(route);
       }
     }
