@@ -75,7 +75,6 @@ class DashboardApp {
       }
     });
 
-    this.updateLandingSummaries();
     if (anyCached) {
       this.setBadge("Cached", "badge-ok");
     } else if (this.api.isConfigured()) {
@@ -120,7 +119,6 @@ class DashboardApp {
     const result = await this.api.fetchModule(moduleName);
     this.views[moduleName].setData(result.data);
     this.updateTileSyncLabel(moduleName, result.syncedAt);
-    this.updateLandingSummaries();
 
     const timeStr = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     if (result.source === "live") {
@@ -157,22 +155,7 @@ class DashboardApp {
     const label = isToday
       ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
       : d.toLocaleDateString([], { month: "short", day: "numeric" });
-    el.textContent = `· ${label}`;
-  }
-
-  updateLandingSummaries() {
-    const healthSummary = this.views.health.getHubSummary();
-    if (healthSummary) {
-      document.getElementById("hubStepsVal").textContent = healthSummary.value;
-      document.getElementById("hubStepsSub").textContent = healthSummary.subtitle;
-    }
-
-    if (typeof this.views.exercise.getHubSummary === "function") {
-      const exSummary = this.views.exercise.getHubSummary();
-      if (exSummary) {
-        document.getElementById("hubExerciseSub").textContent = exSummary;
-      }
-    }
+    el.textContent = label;
   }
 
   /**

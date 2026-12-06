@@ -35,72 +35,72 @@
 
     <!-- VIEW 0: LANDING DASHBOARD (Vertical stack optimized for Apple Watch Ultra) -->
     <main id="hubView" class="hub-list">
+    <!-- VIEW 0: LANDING DASHBOARD (2x2 Grid optimized for Apple Watch Ultra) -->
+    <main id="hubView" class="hub-grid">
       <!-- Category 1: Health -->
       <button data-route="health" class="hub-tile">
-        <div class="tile-left">
-          <div class="tile-label" style="color: var(--orange);">
-            <svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24">
+        <div class="tile-top">
+          <span class="tile-icon" style="color: var(--orange);">
+            <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24">
               <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
             </svg>
-            <span>Health</span>
-            <span class="tile-sync" id="hubHealthSync"></span>
-          </div>
-          <div class="tile-metric-row">
-            <span class="tile-val" id="hubStepsVal">--</span>
-            <span class="tile-sub" id="hubStepsSub">steps</span>
-          </div>
+          </span>
+          <span class="tile-sync" id="hubHealthSync"></span>
         </div>
-        <svg width="16" height="16" fill="none" stroke="#8e8e93" stroke-width="2.5" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-        </svg>
+        <div class="tile-bottom">
+          <div class="tile-title">Health</div>
+          <div class="tile-sub">Steps & vitals</div>
+        </div>
       </button>
 
-      <!-- Category 2: Exercise (5/3/1 Tracker) -->
+      <!-- Category 2: Exercise -->
       <button data-route="exercise" class="hub-tile">
-        <div class="tile-left">
-          <div class="tile-label" style="color: var(--green);">
-            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <div class="tile-top">
+          <span class="tile-icon" style="color: var(--green);">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
             </svg>
-            <span>Exercise</span>
-            <span class="tile-sync" id="hubExerciseSync"></span>
-          </div>
-          <div class="tile-sub" id="hubExerciseSub" style="margin-top: 4px;">5/3/1 · Dips, Pull Ups, Leg</div>
+          </span>
+          <span class="tile-sync" id="hubExerciseSync"></span>
         </div>
-        <svg width="16" height="16" fill="none" stroke="#8e8e93" stroke-width="2.5" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-        </svg>
+        <div class="tile-bottom">
+          <div class="tile-title">Exercise</div>
+          <div class="tile-sub">5/3/1 lifts</div>
+        </div>
       </button>
 
       <!-- Category 3: Stocks -->
       <button data-route="stocks" class="hub-tile">
-        <div class="tile-left">
-          <div class="tile-label" style="color: var(--purple);">
-            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <div class="tile-top">
+          <span class="tile-icon" style="color: var(--purple);">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8" />
               <path stroke-linecap="round" stroke-linejoin="round" d="M17 7h4v4" />
             </svg>
-            <span>Stocks</span>
-            <span class="tile-sync" id="hubStocksSync"></span>
-          </div>
-          <div class="tile-sub" style="margin-top: 4px;">Watchlist & portfolio allocation</div>
+          </span>
+          <span class="tile-sync" id="hubStocksSync"></span>
         </div>
-        <span class="phase-pill">Phase 3</span>
+        <div class="tile-bottom">
+          <div class="tile-title">Stocks</div>
+          <div class="tile-sub">Portfolio</div>
+        </div>
       </button>
 
       <!-- Category 4: Fantasy Football -->
       <button data-route="fantasy" class="hub-tile">
-        <div class="tile-left">
-          <div class="tile-label" style="color: var(--blue);">
-            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <div class="tile-top">
+          <span class="tile-icon" style="color: var(--blue);">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
               <ellipse cx="12" cy="12" rx="9" ry="5.5" transform="rotate(-35 12 12)" />
               <path stroke-linecap="round" d="M9.5 14.5l5-5M10.5 11.5l2 2M12.5 9.5l2 2" />
             </svg>
-            <span>Fantasy Football</span>
-          </div>
-          <div class="tile-sub" style="margin-top: 3px;">Team & weekly matchup scores</div>
+          </span>
+          <span class="phase-pill">P4</span>
         </div>
-        <span class="phase-pill">Phase 4</span>
+        <div class="tile-bottom">
+          <div class="tile-title">Fantasy</div>
+          <div class="tile-sub">Matchups</div>
+        </div>
       </button>
     </main>
 
