@@ -8,8 +8,11 @@ export class ExerciseView {
   constructor(containerEl) {
     this.container = containerEl;
     this.days = [];
-    this.selectedWeek = 1;
-    this.selectedDay = 1;
+    this.storageKey = "cmd_hub_exercise_selection_v1";
+
+    const saved = this.loadSelection();
+    this.selectedWeek = saved.week;
+    this.selectedDay = saved.day;
 
     // Standard 5/3/1 + 5x5 FSL percentage schemes
     this.weekSchemes = {
@@ -53,6 +56,33 @@ export class ExerciseView {
         ]
       }
     };
+  }
+
+  loadSelection() {
+    try {
+      const raw = localStorage.getItem(this.storageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          week: [1, 2, 3].includes(Number(parsed.week)) ? Number(parsed.week) : 1,
+          day: Number(parsed.day) || 1
+        };
+      }
+    } catch (e) {
+      // Ignore storage read errors
+    }
+    return { week: 1, day: 1 };
+  }
+
+  saveSelection() {
+    try {
+      localStorage.setItem(
+        this.storageKey,
+        JSON.stringify({ week: this.selectedWeek, day: this.selectedDay })
+      );
+    } catch (e) {
+      // Ignore storage write errors
+    }
   }
 
   setData(exerciseDays) {
@@ -217,6 +247,7 @@ export class ExerciseView {
     this.container.querySelectorAll("[data-select-day]").forEach(btn => {
       btn.addEventListener("click", () => {
         this.selectedDay = Number(btn.dataset.selectDay);
+        this.saveSelection();
         this.render();
       });
     });
@@ -224,6 +255,7 @@ export class ExerciseView {
     this.container.querySelectorAll("[data-select-week]").forEach(btn => {
       btn.addEventListener("click", () => {
         this.selectedWeek = Number(btn.dataset.selectWeek);
+        this.saveSelection();
         this.render();
       });
     });
