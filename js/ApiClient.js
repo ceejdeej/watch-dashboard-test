@@ -37,6 +37,16 @@ export class ApiClient {
     }
   }
 
+  clearCache() {
+    try {
+      ["health", "exercise", "stocks", "fantasy"].forEach(mod => {
+        localStorage.removeItem(this.cachePrefix + mod);
+      });
+    } catch (e) {
+      // Ignore storage errors
+    }
+  }
+
   /**
    * Fetches a single module (`health`, `exercise`, `stocks`, `fantasy`)
    * and updates its localStorage cache entry.
@@ -101,38 +111,38 @@ export class ApiClient {
       return [
         {
           day: 1,
-          title: "Dips",
-          tm: 190,
-          bw: 179,
-          mainLift: "Weighted Dips",
+          title: "Squat",
+          tm: 225,
+          bw: null,
+          mainLift: "Back Squat",
           assistance: [
-            { name: "Lateral Raises", weight: "17", setsReps: "3×10" },
-            { name: "Cable Rows", weight: "115", setsReps: "3×10" },
-            { name: "Back extensions", weight: "155", setsReps: "3×10" }
+            { name: "Leg Extensions", weight: "90", setsReps: "3×10" },
+            { name: "Leg Curls", weight: "80", setsReps: "3×10" },
+            { name: "Calf Raises", weight: "100", setsReps: "3×15" }
           ]
         },
         {
           day: 2,
-          title: "Pull Ups",
-          tm: 170,
-          bw: 179,
-          mainLift: "Weighted Pull Ups",
+          title: "Bench",
+          tm: 185,
+          bw: null,
+          mainLift: "Bench Press",
           assistance: [
-            { name: "Push Up Progression", weight: "Decline", setsReps: "3×10" },
-            { name: "Bicep Curls", weight: "65", setsReps: "3×10" },
-            { name: "Leg Curls", weight: "135", setsReps: "3×10" }
+            { name: "Dumbbell Rows", weight: "50", setsReps: "3×10" },
+            { name: "Lateral Raises", weight: "15", setsReps: "3×12" },
+            { name: "Tricep Pushdowns", weight: "45", setsReps: "3×12" }
           ]
         },
         {
           day: 3,
-          title: "Leg",
-          tm: 297.5,
+          title: "Deadlift",
+          tm: 275,
           bw: null,
-          mainLift: "Leg Press",
+          mainLift: "Deadlift",
           assistance: [
-            { name: "Incline Press", weight: "110", setsReps: "3×10" },
-            { name: "Skills Progression", weight: "SP", setsReps: "3×10" },
-            { name: "Calf Raises", weight: "190", setsReps: "3×15" }
+            { name: "Lat Pulldowns", weight: "100", setsReps: "3×10" },
+            { name: "Back Extensions", weight: "BW", setsReps: "3×12" },
+            { name: "Hanging Leg Raises", weight: "BW", setsReps: "3×12" }
           ]
         }
       ];
