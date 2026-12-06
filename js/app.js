@@ -61,6 +61,16 @@ class DashboardApp {
   }
 
   hydrateFromCache() {
+    // Only unlock cached real data when the secret key is present in the URL hash
+    if (!this.api.isConfigured()) {
+      this.api.clearCache();
+      ["health", "exercise", "stocks", "fantasy"].forEach(mod => {
+        this.views[mod].setData(this.api.buildFallbackModule(mod));
+      });
+      this.setBadge("Preview", "");
+      return;
+    }
+
     const modules = ["health", "exercise", "stocks", "fantasy"];
     let anyCached = false;
 
@@ -77,10 +87,8 @@ class DashboardApp {
 
     if (anyCached) {
       this.setBadge("Cached", "badge-ok");
-    } else if (this.api.isConfigured()) {
-      this.setBadge("Ready", "");
     } else {
-      this.setBadge("Preview", "");
+      this.setBadge("Ready", "");
     }
   }
 
@@ -124,9 +132,9 @@ class DashboardApp {
     if (result.source === "live") {
       this.setBadge(`Synced ${timeStr}`, "badge-ok");
     } else if (result.source === "cache-error") {
-      this.setBadge("Offline (Cached)", "badge-err");
+      this.setBadge(`Err: ${result.error || "Cached"}`, "badge-err");
     } else if (result.source === "error") {
-      this.setBadge("Sync Failed", "badge-err");
+      this.setBadge(`Err: ${result.error || "Sync Failed"}`, "badge-err");
     } else {
       this.setBadge("Preview", "");
     }

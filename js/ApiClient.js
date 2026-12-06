@@ -75,11 +75,12 @@ export class ApiClient {
         return { source: "live", data: slice, syncedAt: cached.syncedAt };
       } catch (error) {
         console.error(`ApiClient fetchModule(${moduleName}) error:`, error);
+        const errMsg = error && error.message ? error.message : String(error);
         const existing = this.getCachedModule(moduleName);
         if (existing) {
-          return { source: "cache-error", data: existing.data, syncedAt: existing.syncedAt };
+          return { source: "cache-error", data: existing.data, syncedAt: existing.syncedAt, error: errMsg };
         }
-        return { source: "error", data: this.buildFallbackModule(moduleName), syncedAt: null };
+        return { source: "error", data: this.buildFallbackModule(moduleName), syncedAt: null, error: errMsg };
       }
     }
 
