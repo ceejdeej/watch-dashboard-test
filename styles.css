@@ -11,6 +11,7 @@
 --green: #30d158;
 --red: #ff375f;
 --purple: #bf5af2;
+--cyan: #32ade6;
 }
 
 {
@@ -48,7 +49,7 @@ display: none !important;
 .container {
 max-width: 540px;
 margin: 0 auto;
-padding: 12px 10px 24px;
+padding: 12px 10px 28px;
 }
 
 /* Header */
@@ -66,7 +67,6 @@ display: contents;
 }
 
 .back-btn {
-order: 1;
 display: inline-flex;
 align-items: center;
 gap: 2px;
@@ -77,25 +77,26 @@ padding: 6px 10px;
 border-radius: 999px;
 background: var(--card);
 flex-shrink: 0;
+order: 1;
 }
 
 .header-right {
-order: 2;
-margin-left: auto;
 display: flex;
 align-items: center;
 gap: 6px;
 flex-shrink: 0;
+margin-left: auto;
+order: 2;
 }
 
 .page-title {
-order: 3;
 width: 100%;
-font-size: 24px;
+font-size: 22px;
 font-weight: 800;
 letter-spacing: -0.02em;
 line-height: 1.15;
 margin-top: 2px;
+order: 3;
 }
 
 .badge {
@@ -150,7 +151,7 @@ transform: rotate(360deg);
 animation: spin 0.65s linear infinite;
 }
 
-/* Landing Dashboard List */
+/* Landing Dashboard Vertical Stack */
 .hub-list {
 display: flex;
 flex-direction: column;
@@ -187,7 +188,7 @@ font-weight: 700;
 }
 
 .tile-sync {
-font-size: 11px;
+font-size: 10px;
 font-weight: 500;
 color: var(--muted);
 }
@@ -225,7 +226,7 @@ border-radius: 6px;
 flex-shrink: 0;
 }
 
-/* Metric Cards */
+/* Metric & Module Cards */
 .metric-card {
 background: var(--card);
 border: 1px solid var(--border);
@@ -238,7 +239,7 @@ touch-action: pan-y;
 display: flex;
 align-items: center;
 justify-content: space-between;
-margin-bottom: 10px;
+margin-bottom: 6px;
 }
 
 .card-title {
@@ -246,22 +247,22 @@ display: inline-flex;
 align-items: center;
 gap: 6px;
 font-weight: 700;
-font-size: 15px;
+font-size: 14px;
 }
 
 .period-badge {
-font-size: 12px;
-font-weight: 600;
-color: #aeaeb2;
+font-size: 11px;
+font-weight: 500;
+color: var(--muted);
 }
 
-/* Split Summary + Inline Controls */
+/* Split Summary + Inline Controls Row */
 .summary-row-split {
 display: flex;
 align-items: flex-end;
 justify-content: space-between;
-gap: 10px;
-margin-bottom: 12px;
+gap: 8px;
+margin-bottom: 10px;
 }
 
 .summary-block {
@@ -269,12 +270,11 @@ min-width: 0;
 }
 
 .qualifier {
-font-size: 12px;
-font-weight: 800;
+font-size: 11px;
+font-weight: 700;
 letter-spacing: 0.05em;
 text-transform: uppercase;
 color: #aeaeb2;
-margin-bottom: 2px;
 }
 
 .primary-row {
@@ -290,7 +290,6 @@ font-size: 30px;
 font-weight: 800;
 letter-spacing: -0.02em;
 line-height: 1.05;
-color: #ffffff;
 }
 
 .primary-unit {
@@ -300,12 +299,13 @@ color: #aeaeb2;
 }
 
 .delta-pill {
-font-size: 12px;
+font-size: 11px;
 font-weight: 700;
 padding: 2px 7px;
 border-radius: 999px;
 background: var(--surface);
-color: #aeaeb2;
+color: var(--muted);
+align-self: center;
 }
 
 .delta-good {
@@ -319,18 +319,18 @@ background: rgba(255, 159, 10, 0.14);
 }
 
 .delta-neutral {
-color: #aeaeb2;
+color: var(--muted);
 }
 
+/* Compact Inline Timescale + Prev/Next Controls */
 .inline-controls {
 display: flex;
 flex-direction: column;
 align-items: flex-end;
-gap: 6px;
+gap: 5px;
 flex-shrink: 0;
 }
 
-/* Segmented Timescale Selector */
 .segmented {
 display: grid;
 grid-template-columns: repeat(4, 1fr);
@@ -346,6 +346,7 @@ font-size: 11px;
 font-weight: 700;
 border-radius: 7px;
 color: var(--muted);
+text-align: center;
 }
 
 .scale-tab.active {
@@ -356,7 +357,7 @@ color: #ffffff;
 .inline-nav {
 display: inline-flex;
 align-items: center;
-gap: 5px;
+gap: 4px;
 }
 
 .icon-nav-btn {
@@ -364,14 +365,14 @@ display: inline-flex;
 align-items: center;
 justify-content: center;
 width: 28px;
-height: 24px;
+height: 22px;
 border-radius: 7px;
 background: var(--surface);
 color: #ffffff;
 }
 
 .icon-nav-btn:active {
-background: #3a3a3c;
+background: #48484a;
 }
 
 /* Chart Container */
@@ -379,7 +380,7 @@ background: #3a3a3c;
 position: relative;
 width: 100%;
 height: 150px;
-margin-top: 4px;
+margin-top: 2px;
 }
 
 canvas {
@@ -387,54 +388,54 @@ width: 100% !important;
 height: 100% !important;
 }
 
-/* Scaffold Cards for Future Phases */
+/* Scaffold Placeholder Card (Stocks & Fantasy) */
 .scaffold-card {
 background: var(--card);
 border: 1px solid var(--border);
 border-radius: 16px;
-padding: 18px 14px;
+padding: 18px 16px;
+text-align: center;
 }
 
 .scaffold-title {
 font-size: 16px;
-font-weight: 700;
+font-weight: 800;
 margin-bottom: 6px;
 }
 
 .scaffold-desc {
-font-size: 13px;
+font-size: 12px;
 color: var(--muted);
 line-height: 1.45;
 }
 
-/* Exercise 5/3/1 Watch-Optimized Gym View */
+/* 5/3/1 Exercise Module — Apple Watch High-Legibility UI */
 .ex-selector-group {
 display: flex;
 flex-direction: column;
-gap: 5px;
+gap: 4px;
 }
 
 .ex-selector-label {
-font-size: 11px;
-font-weight: 800;
+font-size: 10px;
+font-weight: 700;
 letter-spacing: 0.06em;
 color: var(--muted);
+padding-left: 2px;
 }
 
 .ex-pill-row {
 display: grid;
-background: var(--surface);
-padding: 3px;
-border-radius: 11px;
-gap: 3px;
+gap: 5px;
 }
 
 .ex-sel-pill {
-padding: 9px 4px;
-border-radius: 8px;
-font-size: 13px;
-font-weight: 800;
-color: #aeaeb2;
+padding: 8px 4px;
+border-radius: 10px;
+background: var(--surface);
+color: var(--muted);
+font-size: 12px;
+font-weight: 700;
 text-align: center;
 white-space: nowrap;
 overflow: hidden;
@@ -448,75 +449,74 @@ color: #000000;
 
 .ex-card-header {
 display: flex;
-align-items: flex-start;
+align-items: center;
 justify-content: space-between;
-gap: 8px;
 margin-bottom: 10px;
 }
 
 .ex-card-title {
-font-size: 18px;
+font-size: 16px;
 font-weight: 800;
 color: var(--green);
-letter-spacing: -0.01em;
+line-height: 1.2;
 }
 
 .ex-card-sub {
-font-size: 12px;
+font-size: 11px;
 font-weight: 600;
-color: #aeaeb2;
+color: var(--muted);
 margin-top: 2px;
 }
 
+/* 3-Column SETS | REPS | WEIGHT Grid */
 .ex-watch-head {
 display: grid;
-grid-template-columns: 1fr 1fr 1.25fr;
+grid-template-columns: 1fr 1fr 1.3fr;
 align-items: center;
-padding: 0 12px 6px;
+padding: 0 8px 6px;
 border-bottom: 1px solid var(--border);
-margin-bottom: 7px;
-font-size: 11px;
-font-weight: 800;
+font-size: 10px;
+font-weight: 700;
 letter-spacing: 0.05em;
 color: var(--muted);
-}
-
-.ex-col-right {
-text-align: right;
 }
 
 .ex-col-center {
 text-align: center;
 }
 
+.ex-col-right {
+text-align: right;
+}
+
 .ex-list {
 display: flex;
 flex-direction: column;
-gap: 7px;
+gap: 5px;
+margin-top: 6px;
 }
 
 .ex-watch-row {
 display: grid;
-grid-template-columns: 1fr 1fr 1.25fr;
+grid-template-columns: 1fr 1fr 1.3fr;
 align-items: center;
-padding: 11px 12px;
-border-radius: 11px;
-background: var(--surface);
-border: 1px solid transparent;
+padding: 8px;
+border-radius: 10px;
+background: rgba(255, 255, 255, 0.04);
 }
 
 .ex-watch-row.is-warmup {
-opacity: 0.72;
+opacity: 0.65;
 }
 
 .ex-watch-row.is-amrap {
-border-color: rgba(48, 209, 88, 0.55);
-background: rgba(48, 209, 88, 0.12);
+background: rgba(48, 209, 88, 0.14);
+border: 1px solid rgba(48, 209, 88, 0.35);
 }
 
 .ex-num-big {
 text-align: center;
-font-size: 19px;
+font-size: 18px;
 font-weight: 800;
 color: #ffffff;
 }
@@ -529,24 +529,38 @@ color: var(--green);
 text-align: right;
 font-size: 20px;
 font-weight: 800;
-color: #ffffff;
+color: var(--orange);
 }
 
 .ex-wt-big.is-assisted {
-color: var(--orange);
+color: var(--cyan);
 }
 
 @media (min-width: 480px) {
 .container {
 padding: 20px 18px 32px;
 }
-.page-title {
-font-size: 28px;
+
+.header {
+flex-wrap: nowrap;
 }
+
+.page-title {
+width: auto;
+font-size: 24px;
+margin-top: 0;
+order: 2;
+}
+
+.header-right {
+order: 3;
+}
+
 .primary-val {
 font-size: 36px;
 }
+
 .chart-wrap {
-height: 190px;
+height: 200px;
 }
 }

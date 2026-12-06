@@ -128,21 +128,9 @@ export class ExerciseView {
     });
 
     this.container.innerHTML = `
-      <!-- Watch-Friendly Lift & Week Selector -->
+      <!-- Watch-Friendly Week & Lift Selector -->
       <div class="metric-card" style="margin-bottom: 10px;">
         <div class="ex-selector-group" style="margin-bottom: 8px;">
-          <div class="ex-selector-label">LIFT</div>
-          <div class="ex-pill-row" style="grid-template-columns: repeat(${this.days.length}, 1fr);">
-            ${this.days.map(d => `
-              <button
-                data-select-day="${d.day}"
-                class="ex-sel-pill ${d.day === activeDay.day ? "active" : ""}"
-              >${d.title}</button>
-            `).join("")}
-          </div>
-        </div>
-
-        <div class="ex-selector-group">
           <div class="ex-selector-label">WEEK</div>
           <div class="ex-pill-row" style="grid-template-columns: repeat(3, 1fr);">
             ${[1, 2, 3].map(w => `
@@ -150,6 +138,18 @@ export class ExerciseView {
                 data-select-week="${w}"
                 class="ex-sel-pill ${this.selectedWeek === w ? "active" : ""}"
               >${this.weekSchemes[w].shortLabel}</button>
+            `).join("")}
+          </div>
+        </div>
+
+        <div class="ex-selector-group">
+          <div class="ex-selector-label">LIFT</div>
+          <div class="ex-pill-row" style="grid-template-columns: repeat(${this.days.length}, 1fr);">
+            ${this.days.map(d => `
+              <button
+                data-select-day="${d.day}"
+                class="ex-sel-pill ${d.day === activeDay.day ? "active" : ""}"
+              >${d.title}</button>
             `).join("")}
           </div>
         </div>
@@ -206,7 +206,7 @@ export class ExerciseView {
               <div class="ex-watch-row">
                 <span class="ex-num-big">${sr.sets}</span>
                 <span class="ex-num-big">${sr.reps}</span>
-                <span class="ex-wt-big is-assisted">${item.weight}</span>
+                <span class="ex-wt-big">${item.weight}</span>
               </div>
             </div>
           </div>
