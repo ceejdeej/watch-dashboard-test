@@ -119,7 +119,6 @@ export class ExerciseView {
         : (res !== null && res > 0 ? `+${this.formatNum(res)}` : this.formatNum(weight));
 
       return {
-        pctLabel: `${Math.round(s.pct * 100)}%`,
         displayWeight,
         isAssisted,
         sets: s.sets,
@@ -166,10 +165,9 @@ export class ExerciseView {
         </div>
 
         <div class="ex-watch-head">
-          <span>%</span>
-          <span class="ex-col-right">WEIGHT</span>
           <span class="ex-col-center">SETS</span>
           <span class="ex-col-center">REPS</span>
+          <span class="ex-col-right">WEIGHT</span>
         </div>
 
         <div class="ex-list">
@@ -179,40 +177,41 @@ export class ExerciseView {
 
             return `
               <div class="ex-watch-row ${isWarmup ? "is-warmup" : ""} ${isAmrap ? "is-amrap" : ""}">
-                <span class="ex-pct-text">${row.pctLabel}</span>
-                <span class="ex-wt-big ${row.isAssisted ? "is-assisted" : ""}">${row.displayWeight}</span>
                 <span class="ex-num-big">${row.sets}</span>
                 <span class="ex-num-big ${isAmrap ? "ex-amrap-reps" : ""}">${row.reps}</span>
+                <span class="ex-wt-big ${row.isAssisted ? "is-assisted" : ""}">${row.displayWeight}</span>
               </div>
             `;
           }).join("")}
         </div>
       </div>
 
-      <!-- Assistance Card (Stacked 2-line rows for full watch readability) -->
-      <div class="metric-card">
-        <div class="ex-card-header">
-          <div>
-            <div class="ex-card-title" style="color: var(--blue);">Assistance</div>
+      <!-- Individual Cards for Each Assistance Exercise (Same SETS | REPS | WEIGHT structure) -->
+      ${activeDay.assistance.map((item, idx) => {
+        const sr = this.parseSetsReps(item.setsReps);
+        const marginBottom = idx < activeDay.assistance.length - 1 ? "margin-bottom: 10px;" : "";
+        return `
+          <div class="metric-card" style="${marginBottom}">
+            <div class="ex-card-header">
+              <div class="ex-card-title" style="color: var(--blue);">${item.name}</div>
+            </div>
+
+            <div class="ex-watch-head">
+              <span class="ex-col-center">SETS</span>
+              <span class="ex-col-center">REPS</span>
+              <span class="ex-col-right">WEIGHT</span>
+            </div>
+
+            <div class="ex-list">
+              <div class="ex-watch-row">
+                <span class="ex-num-big">${sr.sets}</span>
+                <span class="ex-num-big">${sr.reps}</span>
+                <span class="ex-wt-big is-assisted">${item.weight}</span>
+              </div>
+            </div>
           </div>
-        </div>
-
-        <div class="ex-list">
-          ${activeDay.assistance.map((item) => {
-            const sr = this.parseSetsReps(item.setsReps);
-            return `
-              <div class="ex-assist-card">
-                <div class="ex-assist-name">${item.name}</div>
-                <div class="ex-assist-meta">
-                  <span class="ex-assist-wt">${item.weight}</span>
-                  <span class="ex-assist-dot">·</span>
-                  <span class="ex-assist-sr">${sr.sets} sets × ${sr.reps} reps</span>
-                </div>
-              </div>
-            `;
-          }).join("")}
-        </div>
-      </div>
+        `;
+      }).join("")}
     `;
 
     this.container.querySelectorAll("[data-select-day]").forEach(btn => {
