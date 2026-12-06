@@ -156,7 +156,7 @@ export class StocksView {
         <div class="metric-card" style="margin-bottom: 12px;">
           <div class="card-top">
             <div class="card-title" style="color: var(--green);">Holdings</div>
-            <span class="period-badge">By Weight</span>
+            <span class="period-badge">${this.holdings.length} Positions</span>
           </div>
 
           <div class="stk-list">
@@ -169,18 +169,17 @@ export class StocksView {
                   <div class="stk-row-leading">
                     <span class="stk-accent-bar" style="background: ${accent};"></span>
                     <div class="stk-row-left">
-                      <div class="stk-ticker-line">
-                        <span class="stk-primary-txt">${h.ticker}</span>
-                        <span class="stk-price-tag">$${this.formatMoney(h.price)}</span>
-                      </div>
-                      <div class="stk-secondary-txt ${hasChg ? (up ? "pos" : "neg") : ""}">
-                        ${hasChg ? `${this.formatSignedPct(h.changePct)} · ${this.formatSignedMoney(h.dayChange)}` : h.label}
-                      </div>
+                      <div class="stk-primary-txt">${h.ticker}</div>
+                      <div class="stk-secondary-txt">$${this.formatMoney(h.value)}</div>
                     </div>
                   </div>
                   <div class="stk-row-right">
-                    <div class="stk-val-txt">$${this.formatMoney(h.value)}</div>
-                    <div class="stk-pct-pill">${h.weightPct.toFixed(1)}%</div>
+                    <div class="stk-val-txt">$${this.formatMoney(h.price)}</div>
+                    ${hasChg ? `
+                      <div class="stk-chg-pill ${up ? "pos" : "neg"}">
+                        ${this.formatSignedPct(h.changePct)}
+                      </div>
+                    ` : ""}
                   </div>
                 </div>
               `;
