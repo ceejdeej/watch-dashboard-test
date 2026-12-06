@@ -9,6 +9,7 @@ export class StocksView {
     this.overview = null;
     this.holdings = [];
     this.watchlist = [];
+    this.holdingChangeMode = "pct"; // "pct" | "dollar"
   }
 
   setData(stocksData) {
@@ -164,21 +165,26 @@ export class StocksView {
               const hasChg = h.changePct !== null && h.changePct !== undefined;
               const up = hasChg && h.changePct >= 0;
               const accent = this.getTickerColor(h.ticker, idx);
+              const pillText = this.holdingChangeMode === "dollar"
+                ? this.formatSignedMoney(h.dayChange || 0)
+                : this.formatSignedPct(h.changePct);
               return `
                 <div class="stk-row">
                   <div class="stk-row-leading">
                     <span class="stk-accent-bar" style="background: ${accent};"></span>
                     <div class="stk-row-left">
                       <div class="stk-primary-txt">${h.ticker}</div>
-                      <div class="stk-secondary-txt">$${this.formatMoney(h.value)}</div>
+                      <div class="stk-secondary-txt">$${this.formatMoney(h.price)}</div>
                     </div>
                   </div>
                   <div class="stk-row-right">
-                    <div class="stk-val-txt">$${this.formatMoney(h.price)}</div>
+                    <div class="stk-val-txt">$${this.formatMoney(h.value)}</div>
                     ${hasChg ? `
-                      <div class="stk-chg-pill ${up ? "pos" : "neg"}">
-                        ${this.formatSignedPct(h.changePct)}
-                      </div>
+                      <button
+                        type="button"
+                        class="stk-chg-pill stk-toggle-pill ${up ? "pos" : "neg"}"
+                        aria-label="Toggle percent or dollar change"
+                      >${pillText}</button>
                     ` : ""}
                   </div>
                 </div>
@@ -225,5 +231,13 @@ export class StocksView {
         </div>
       ` : ""}
     `;
+
+    // Tap any holding pill to toggle between daily % and holding $ change
+    this.container.querySelectorAll(".stk-toggle-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        this.holdingChangeMode = this.holdingChangeMode === "pct" ? "dollar" : "pct";
+        this.render();
+      });
+    });
   }
 }
