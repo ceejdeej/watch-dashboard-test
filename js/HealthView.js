@@ -66,6 +66,7 @@ export class HealthView {
             <div class="primary-row">
               <span id="${c.key}PrimaryValue" class="primary-val">--</span>
               <span class="primary-unit">${c.unit}</span>
+              ${c.key === "weight" ? `<span id="weightDeltaBadge" class="delta-pill hidden"></span>` : ""}
             </div>
           </div>
 
@@ -182,6 +183,19 @@ export class HealthView {
     this.container.querySelector(`#${metric}Qualifier`).textContent = series.qualifier;
     this.container.querySelector(`#${metric}PrimaryValue`).textContent = formattedHeadline;
     this.container.querySelector(`#${metric}DateRange`).textContent = series.dateRangeLabel;
+
+    if (metric === "weight") {
+      const deltaEl = this.container.querySelector("#weightDeltaBadge");
+      if (deltaEl) {
+        if (series.deltaText) {
+          deltaEl.textContent = series.deltaText;
+          deltaEl.className = `delta-pill ${series.deltaClass || ""}`.trim();
+        } else {
+          deltaEl.className = "delta-pill hidden";
+        }
+      }
+    }
+
     this.drawChart(metric, meta.canvas, meta.type, series.labels, series.values, meta.color, meta.unit);
   }
 
@@ -302,16 +316,29 @@ export class HealthView {
     const totalDays = this.records.length;
     const latestDate = this.parseLocalDate(this.records[totalDays - 1].date);
 
+    const calcDelta = (weights) => {
+      if (!weights || weights.length < 2) return { deltaText: "", deltaClass: "" };
+      const diff = Number((weights[weights.length - 1] - weights[0]).toFixed(1));
+      if (diff === 0) return { deltaText: "0.0 lbs", deltaClass: "delta-neutral" };
+      const sign = diff > 0 ? "+" : "";
+      return {
+        deltaText: `${sign}${diff.toFixed(1)} lbs`,
+        deltaClass: diff < 0 ? "delta-good" : "delta-warn"
+      };
+    };
+
     if (scale === "W") {
       const end = Math.max(7, totalDays + offset * 7);
       const start = Math.max(0, end - 7);
       const slice = this.records.slice(start, end);
       const validWeights = slice.map(r => r.weight).filter(w => w !== null && w !== undefined);
       const latestW = validWeights.length ? validWeights[validWeights.length - 1].toFixed(1) : "--";
+      const delta = calcDelta(validWeights);
 
       return {
         qualifier: "LATEST",
         headlineValue: latestW,
+        ...delta,
         dateRangeLabel: `${this.formatShortDate(slice[0].date)} – ${this.formatShortDate(slice[slice.length - 1].date)}`,
         labels: slice.map(r => this.getWeekdayLetter(r.date)),
         values: slice.map(r => r.weight)
@@ -345,10 +372,12 @@ export class HealthView {
       const avg = validWeights.length
         ? (validWeights.reduce((a, b) => a + b, 0) / validWeights.length).toFixed(1)
         : "--";
+      const delta = calcDelta(validWeights);
 
       return {
         qualifier: "AVERAGE",
         headlineValue: avg,
+        ...delta,
         dateRangeLabel: target.toLocaleDateString("en-US", { month: "long", year: "numeric" }),
         labels,
         values
@@ -363,6 +392,7 @@ export class HealthView {
       const avg = validWeights.length
         ? (validWeights.reduce((a, b) => a + b, 0) / validWeights.length).toFixed(1)
         : "--";
+      const delta = calcDelta(validWeights);
 
       const weeks = [];
       for (let i = 0; i < slice.length; i += 7) {
@@ -377,6 +407,7 @@ export class HealthView {
       return {
         qualifier: "AVERAGE",
         headlineValue: avg,
+        ...delta,
         dateRangeLabel: `${this.formatShortDate(slice[0].date)} – ${this.formatShortDate(slice[slice.length - 1].date)}`,
         labels: weeks.map((w, i) => (i % 4 === 0 ? this.getMonthAbbrev(w.startDate) : "")),
         values: weeks.map(w => w.avg)
@@ -406,10 +437,12 @@ export class HealthView {
     const avg = allYearWeights.length
       ? (allYearWeights.reduce((a, b) => a + b, 0) / allYearWeights.length).toFixed(1)
       : "--";
+    const delta = calcDelta(allYearWeights);
 
     return {
       qualifier: "AVERAGE",
       headlineValue: avg,
+      ...delta,
       dateRangeLabel: yearStr,
       labels: monthLetters,
       values
