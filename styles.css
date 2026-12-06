@@ -1,25 +1,21 @@
-/* ==========================================================================
-Personal Command Hub — Apple Watch & iOS Dark Mode Design System
-========================================================================== */
-
 :root {
 --bg: #000000;
---card: #151518;
---card-elevated: #222227;
---card-gradient: linear-gradient(160deg, #1c1c21 0%, #131316 100%);
+--card: #141418;
+--card-elevated: #1c1c22;
 --border: rgba(255, 255, 255, 0.09);
 --border-strong: rgba(255, 255, 255, 0.16);
+
 --text: #ffffff;
 --text-secondary: #d1d1d8;
---muted: #9898a2;
+--muted: #8e8e98;
 
---orange: #ff9f0a;
---red: #ff375f;
---red-bright: #ff6961;
+--blue: #0a84ff;
 --green: #30d158;
 --green-bright: #4ade80;
+--red: #ff375f;
+--red-bright: #ff6961;
+--orange: #ff9f0a;
 --purple: #bf5af2;
---blue: #0a84ff;
 --teal: #64d2ff;
 }
 
@@ -34,14 +30,13 @@ html,
 body {
 background: var(--bg);
 color: var(--text);
-font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+line-height: 1.35;
 -webkit-font-smoothing: antialiased;
-min-height: 100vh;
-overflow-x: hidden;
 }
 
 button {
-font-family: inherit;
+font: inherit;
 color: inherit;
 background: none;
 border: none;
@@ -57,7 +52,7 @@ Layout Container & Sticky Header
 ========================================================================== */
 
 .container {
-max-width: 560px;
+max-width: 520px;
 margin: 0 auto;
 padding: 10px 12px 28px;
 }
@@ -70,11 +65,11 @@ display: flex;
 align-items: center;
 justify-content: space-between;
 gap: 8px;
-padding: 10px 4px 12px;
-margin-bottom: 8px;
+padding: 8px 2px 12px;
+margin-bottom: 6px;
 background: rgba(0, 0, 0, 0.82);
-backdrop-filter: blur(16px);
--webkit-backdrop-filter: blur(16px);
+backdrop-filter: blur(14px);
+-webkit-backdrop-filter: blur(14px);
 }
 
 .header-left {
@@ -95,14 +90,14 @@ flex-shrink: 0;
 display: inline-flex;
 align-items: center;
 gap: 3px;
-padding: 6px 10px 6px 7px;
+padding: 6px 10px 6px 6px;
 border-radius: 999px;
-font-size: 12px;
+font-size: 13px;
 font-weight: 700;
 color: var(--blue);
 background: rgba(10, 132, 255, 0.14);
-border: 1px solid rgba(10, 132, 255, 0.28);
-transition: transform 0.12s ease, background 0.15s ease;
+border: 1px solid rgba(10, 132, 255, 0.34);
+transition: background 0.14s ease, transform 0.1s ease;
 }
 
 .back-btn:active {
@@ -111,9 +106,10 @@ background: rgba(10, 132, 255, 0.24);
 }
 
 .page-title {
-font-size: 20px;
+font-size: 22px;
 font-weight: 800;
 letter-spacing: -0.02em;
+color: var(--text);
 white-space: nowrap;
 overflow: hidden;
 text-overflow: ellipsis;
@@ -122,47 +118,46 @@ text-overflow: ellipsis;
 .badge {
 font-size: 11px;
 font-weight: 700;
-padding: 4px 9px;
+padding: 5px 9px;
 border-radius: 999px;
-background: var(--card-elevated);
+background: rgba(255, 255, 255, 0.08);
 color: var(--text-secondary);
 border: 1px solid var(--border);
 white-space: nowrap;
-font-variant-numeric: tabular-nums;
-}
-
-.badge-ok {
-color: var(--green-bright);
-background: rgba(48, 209, 88, 0.14);
-border-color: rgba(48, 209, 88, 0.3);
-}
-
-.badge-sync {
-color: var(--blue);
-background: rgba(10, 132, 255, 0.15);
-border-color: rgba(10, 132, 255, 0.3);
-}
-
-.badge-err {
-color: var(--red-bright);
-background: rgba(255, 55, 95, 0.16);
-border-color: rgba(255, 55, 95, 0.34);
 max-width: 150px;
 overflow: hidden;
 text-overflow: ellipsis;
 }
 
+.badge-ok {
+background: rgba(48, 209, 88, 0.14);
+color: var(--green-bright);
+border-color: rgba(48, 209, 88, 0.34);
+}
+
+.badge-sync {
+background: rgba(10, 132, 255, 0.16);
+color: #6eb8ff;
+border-color: rgba(10, 132, 255, 0.38);
+}
+
+.badge-err {
+background: rgba(255, 55, 95, 0.16);
+color: var(--red-bright);
+border-color: rgba(255, 55, 95, 0.38);
+}
+
 .refresh-btn {
-width: 32px;
-height: 32px;
+width: 30px;
+height: 30px;
 border-radius: 50%;
 display: inline-flex;
 align-items: center;
 justify-content: center;
-background: var(--card-elevated);
-border: 1px solid var(--border);
-color: var(--text-secondary);
-transition: transform 0.12s ease, border-color 0.15s ease;
+color: var(--blue);
+background: rgba(10, 132, 255, 0.14);
+border: 1px solid rgba(10, 132, 255, 0.32);
+transition: background 0.14s ease, transform 0.1s ease;
 }
 
 .refresh-btn:active {
@@ -170,13 +165,11 @@ transform: scale(0.92);
 }
 
 .refresh-btn:disabled {
-opacity: 0.5;
+opacity: 0.55;
 }
 
 @keyframes spin {
-to {
-transform: rotate(360deg);
-}
+to { transform: rotate(360deg); }
 }
 
 .spinning {
@@ -184,7 +177,7 @@ animation: spin 0.7s linear infinite;
 }
 
 /* ==========================================================================
-Landing Dashboard Hub (2x2 Grid)
+Hub 2x2 Grid (Landing Dashboard)
 ========================================================================== */
 
 .hub-grid {
@@ -197,14 +190,14 @@ gap: 10px;
 display: flex;
 flex-direction: column;
 justify-content: space-between;
-text-align: left;
-min-height: 118px;
+min-height: 112px;
 padding: 14px;
 border-radius: 20px;
-background: var(--card-gradient);
+text-align: left;
+background: linear-gradient(155deg, #1b1b22 0%, #121216 100%);
 border: 1px solid var(--border);
-box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease;
+box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+transition: transform 0.12s ease, border-color 0.14s ease, background 0.14s ease;
 }
 
 .hub-tile:active {
@@ -220,19 +213,19 @@ gap: 6px;
 }
 
 .tile-icon {
-width: 36px;
-height: 36px;
-border-radius: 11px;
+width: 38px;
+height: 38px;
+border-radius: 12px;
 display: inline-flex;
 align-items: center;
 justify-content: center;
-background: rgba(255, 255, 255, 0.06);
-border: 1px solid rgba(255, 255, 255, 0.07);
+background: rgba(255, 255, 255, 0.07);
+border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .tile-sync {
-font-size: 10px;
-font-weight: 600;
+font-size: 10.5px;
+font-weight: 700;
 color: var(--muted);
 font-variant-numeric: tabular-nums;
 }
@@ -242,29 +235,43 @@ margin-top: 14px;
 }
 
 .tile-title {
-font-size: 16px;
+font-size: 17px;
 font-weight: 800;
-letter-spacing: -0.015em;
+letter-spacing: -0.01em;
 color: var(--text);
 }
 
 .tile-sub {
 font-size: 12px;
-font-weight: 500;
+font-weight: 600;
 color: var(--muted);
 margin-top: 2px;
 }
 
 /* ==========================================================================
-Shared Cards, Badges & Empty Scaffolds
+Shared Cards, Badges, Pills & Empty States
 ========================================================================== */
 
-.metric-card {
-background: var(--card-gradient);
-border: 1px solid var(--border);
-border-radius: 20px;
+.metric-card,
+.scaffold-card {
 padding: 14px;
-box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+border-radius: 20px;
+background: linear-gradient(160deg, #191920 0%, #121216 100%);
+border: 1px solid var(--border);
+box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+}
+
+.scaffold-title {
+font-size: 16px;
+font-weight: 800;
+margin-bottom: 6px;
+}
+
+.scaffold-desc {
+font-size: 13px;
+font-weight: 500;
+color: var(--text-secondary);
+line-height: 1.45;
 }
 
 .card-top {
@@ -284,46 +291,54 @@ letter-spacing: 0.01em;
 .period-badge {
 font-size: 11px;
 font-weight: 700;
-color: var(--muted);
-background: rgba(255, 255, 255, 0.05);
+color: var(--text-secondary);
+background: rgba(255, 255, 255, 0.07);
 border: 1px solid var(--border);
 padding: 3px 8px;
 border-radius: 999px;
 white-space: nowrap;
-font-variant-numeric: tabular-nums;
 }
 
-.scaffold-card {
-background: var(--card-gradient);
-border: 1px solid var(--border);
-border-radius: 20px;
-padding: 20px 16px;
-text-align: center;
-}
-
-.scaffold-title {
-font-size: 16px;
+.delta-pill {
+display: inline-flex;
+align-items: center;
+padding: 3px 8px;
+border-radius: 999px;
+font-size: 12px;
 font-weight: 800;
-margin-bottom: 6px;
+font-variant-numeric: tabular-nums;
+white-space: nowrap;
 }
 
-.scaffold-desc {
-font-size: 13px;
-line-height: 1.45;
-color: var(--muted);
+.delta-good {
+background: rgba(48, 209, 88, 0.18);
+color: var(--green-bright);
+border: 1px solid rgba(48, 209, 88, 0.34);
+}
+
+.delta-warn {
+background: rgba(255, 55, 95, 0.18);
+color: var(--red-bright);
+border: 1px solid rgba(255, 55, 95, 0.34);
+}
+
+.delta-neutral {
+background: rgba(255, 255, 255, 0.1);
+color: var(--text-secondary);
+border: 1px solid var(--border);
 }
 
 /* ==========================================================================
-Health View
+Health View (Apple Health Style Cards & Charts)
 ========================================================================== */
 
 .summary-row-split {
 display: flex;
 align-items: flex-end;
 justify-content: space-between;
-gap: 8px;
+gap: 10px;
 flex-wrap: wrap;
-margin-bottom: 10px;
+margin-bottom: 12px;
 }
 
 .summary-block {
@@ -332,8 +347,8 @@ min-width: 0;
 
 .qualifier {
 font-size: 10px;
-font-weight: 700;
-letter-spacing: 0.06em;
+font-weight: 800;
+letter-spacing: 0.08em;
 color: var(--muted);
 margin-bottom: 2px;
 }
@@ -346,52 +361,25 @@ flex-wrap: wrap;
 }
 
 .primary-val {
-font-size: 26px;
+font-size: 28px;
 font-weight: 800;
-letter-spacing: -0.025em;
-font-variant-numeric: tabular-nums;
+letter-spacing: -0.02em;
+color: var(--text);
 line-height: 1.05;
+font-variant-numeric: tabular-nums;
 }
 
 .primary-unit {
 font-size: 13px;
-font-weight: 600;
-color: var(--muted);
-}
-
-.delta-pill {
-display: inline-flex;
-align-items: center;
-padding: 3px 8px;
-border-radius: 999px;
-font-size: 11px;
 font-weight: 700;
-font-variant-numeric: tabular-nums;
-white-space: nowrap;
-}
-
-.delta-good {
-background: rgba(48, 209, 88, 0.16);
-color: var(--green-bright);
-border: 1px solid rgba(48, 209, 88, 0.3);
-}
-
-.delta-warn {
-background: rgba(255, 55, 95, 0.18);
-color: var(--red-bright);
-border: 1px solid rgba(255, 55, 95, 0.32);
-}
-
-.delta-neutral {
-background: rgba(255, 255, 255, 0.08);
-color: var(--text-secondary);
-border: 1px solid var(--border);
+color: var(--muted);
 }
 
 .inline-controls {
 display: flex;
 align-items: center;
 gap: 6px;
+margin-left: auto;
 }
 
 .segmented {
@@ -400,21 +388,21 @@ background: rgba(255, 255, 255, 0.06);
 border: 1px solid var(--border);
 border-radius: 10px;
 padding: 2px;
+gap: 2px;
 }
 
 .scale-tab {
-font-size: 11px;
-font-weight: 700;
 padding: 4px 8px;
-border-radius: 8px;
+border-radius: 7px;
+font-size: 11px;
+font-weight: 800;
 color: var(--muted);
-transition: background 0.15s ease, color 0.15s ease;
+transition: background 0.12s ease, color 0.12s ease;
 }
 
 .scale-tab.active {
-background: var(--card-elevated);
+background: rgba(255, 255, 255, 0.16);
 color: var(--text);
-box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 }
 
 .inline-nav {
@@ -429,9 +417,9 @@ border-radius: 8px;
 display: inline-flex;
 align-items: center;
 justify-content: center;
-background: rgba(255, 255, 255, 0.06);
-border: 1px solid var(--border);
 color: var(--text-secondary);
+background: rgba(255, 255, 255, 0.07);
+border: 1px solid var(--border);
 }
 
 .icon-nav-btn:disabled {
@@ -441,12 +429,12 @@ cursor: default;
 
 .chart-wrap {
 position: relative;
-width: 100%;
 height: 150px;
+width: 100%;
 }
 
 /* ==========================================================================
-Exercise View (5/3/1)
+Exercise View (5/3/1 Watch-Optimized Tables)
 ========================================================================== */
 
 .ex-selector-group {
@@ -457,8 +445,8 @@ gap: 5px;
 
 .ex-selector-label {
 font-size: 10px;
-font-weight: 700;
-letter-spacing: 0.07em;
+font-weight: 800;
+letter-spacing: 0.08em;
 color: var(--muted);
 }
 
@@ -470,23 +458,19 @@ gap: 6px;
 .ex-sel-pill {
 padding: 9px 6px;
 border-radius: 11px;
-font-size: 13px;
+font-size: 12.5px;
 font-weight: 700;
+text-align: center;
 background: rgba(255, 255, 255, 0.05);
 color: var(--text-secondary);
 border: 1px solid var(--border);
-text-align: center;
-transition: transform 0.1s ease, background 0.14s ease, border-color 0.14s ease;
-}
-
-.ex-sel-pill:active {
-transform: scale(0.96);
+transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 
 .ex-sel-pill.active {
-background: rgba(48, 209, 88, 0.18);
+background: rgba(48, 209, 88, 0.2);
 color: var(--text);
-border-color: rgba(48, 209, 88, 0.55);
+border-color: rgba(48, 209, 88, 0.5);
 }
 
 .ex-card-header {
@@ -497,16 +481,16 @@ margin-bottom: 10px;
 }
 
 .ex-card-title {
-font-size: 17px;
+font-size: 18px;
 font-weight: 800;
-letter-spacing: -0.015em;
-color: var(--green-bright);
+color: var(--text);
+letter-spacing: -0.01em;
 }
 
 .ex-card-sub {
-font-size: 12px;
+font-size: 12.5px;
 font-weight: 600;
-color: var(--muted);
+color: var(--text-secondary);
 margin-top: 2px;
 }
 
@@ -514,9 +498,9 @@ margin-top: 2px;
 display: grid;
 grid-template-columns: 1fr 1fr 1.2fr;
 padding: 0 12px 6px;
-font-size: 10px;
-font-weight: 700;
-letter-spacing: 0.06em;
+font-size: 10.5px;
+font-weight: 800;
+letter-spacing: 0.07em;
 color: var(--muted);
 }
 
@@ -538,9 +522,9 @@ gap: 6px;
 display: grid;
 grid-template-columns: 1fr 1fr 1.2fr;
 align-items: center;
-padding: 11px 12px;
+padding: 10px 12px;
 border-radius: 12px;
-background: rgba(255, 255, 255, 0.045);
+background: rgba(255, 255, 255, 0.05);
 border: 1px solid var(--border);
 font-variant-numeric: tabular-nums;
 }
@@ -550,7 +534,7 @@ opacity: 0.72;
 }
 
 .ex-watch-row.is-amrap {
-background: rgba(255, 159, 10, 0.14);
+background: rgba(255, 159, 10, 0.16);
 border-color: rgba(255, 159, 10, 0.45);
 }
 
@@ -577,26 +561,26 @@ color: var(--teal);
 }
 
 /* ==========================================================================
-Stocks View (High-Contrast, Brand-Accented Portfolio & Watchlist)
+Stocks View (High-Contrast Portfolio, Brand Colors, Tappable Pills)
 ========================================================================== */
 
 .stk-hero-card.stk-hero-up {
-background: linear-gradient(155deg, rgba(48, 209, 88, 0.14) 0%, #141418 58%);
-border-color: rgba(48, 209, 88, 0.28);
+background: linear-gradient(155deg, rgba(48, 209, 88, 0.15) 0%, #141418 62%);
+border-color: rgba(48, 209, 88, 0.3);
 }
 
 .stk-hero-card.stk-hero-down {
-background: linear-gradient(155deg, rgba(255, 55, 95, 0.15) 0%, #141418 58%);
-border-color: rgba(255, 55, 95, 0.28);
+background: linear-gradient(155deg, rgba(255, 55, 95, 0.15) 0%, #141418 62%);
+border-color: rgba(255, 55, 95, 0.3);
 }
 
 .stk-hero-val {
-font-size: 34px;
+font-size: 36px;
 font-weight: 800;
 letter-spacing: -0.03em;
+color: var(--text);
 line-height: 1.05;
 font-variant-numeric: tabular-nums;
-color: var(--text);
 }
 
 .stk-day-row {
@@ -604,17 +588,18 @@ display: flex;
 align-items: center;
 gap: 8px;
 margin-top: 8px;
+flex-wrap: wrap;
 }
 
 .stk-hero-delta {
-font-size: 14px;
-padding: 5px 11px;
+font-size: 13.5px;
+padding: 4px 10px;
 }
 
 .stk-today-lbl {
-font-size: 13px;
+font-size: 12.5px;
 font-weight: 600;
-color: var(--muted);
+color: var(--text-secondary);
 }
 
 .stk-alloc-wrap {
@@ -626,38 +611,38 @@ border-top: 1px solid rgba(255, 255, 255, 0.08);
 .stk-alloc-bar {
 display: flex;
 width: 100%;
-height: 10px;
+height: 11px;
 border-radius: 999px;
 overflow: hidden;
 gap: 2px;
-background: rgba(255, 255, 255, 0.06);
+background: rgba(255, 255, 255, 0.07);
 }
 
 .stk-alloc-seg {
 height: 100%;
-border-radius: 2px;
+min-width: 4px;
 }
 
 .stk-alloc-legend {
 display: flex;
 flex-wrap: wrap;
-gap: 8px 12px;
-margin-top: 10px;
+gap: 10px;
+margin-top: 9px;
 }
 
 .stk-legend-item {
 display: inline-flex;
 align-items: center;
 gap: 5px;
-font-size: 13px;
+font-size: 12px;
 font-weight: 700;
 color: var(--text-secondary);
 font-variant-numeric: tabular-nums;
 }
 
 .stk-legend-dot {
-width: 9px;
-height: 9px;
+width: 8px;
+height: 8px;
 border-radius: 50%;
 flex-shrink: 0;
 }
@@ -665,7 +650,7 @@ flex-shrink: 0;
 .stk-list {
 display: flex;
 flex-direction: column;
-gap: 8px;
+gap: 9px;
 }
 
 .stk-row {
@@ -682,28 +667,25 @@ border: 1px solid var(--border);
 .stk-row-leading {
 display: flex;
 align-items: center;
-gap: 10px;
+gap: 11px;
 min-width: 0;
 }
 
 .stk-accent-bar {
-width: 4px;
+width: 5px;
 height: 36px;
-border-radius: 4px;
+border-radius: 999px;
 flex-shrink: 0;
 }
 
 .stk-row-left {
-display: flex;
-flex-direction: column;
-gap: 2px;
 min-width: 0;
 }
 
 .stk-primary-txt {
 font-size: 18px;
 font-weight: 800;
-letter-spacing: -0.015em;
+letter-spacing: -0.01em;
 color: var(--text);
 line-height: 1.15;
 }
@@ -712,10 +694,11 @@ line-height: 1.15;
 font-size: 14px;
 font-weight: 600;
 color: var(--text-secondary);
-font-variant-numeric: tabular-nums;
+margin-top: 2px;
 white-space: nowrap;
 overflow: hidden;
 text-overflow: ellipsis;
+font-variant-numeric: tabular-nums;
 }
 
 .stk-row-right {
@@ -730,8 +713,8 @@ flex-shrink: 0;
 font-size: 18px;
 font-weight: 800;
 color: var(--text);
-font-variant-numeric: tabular-nums;
 line-height: 1.15;
+font-variant-numeric: tabular-nums;
 }
 
 .stk-chg-pill {
@@ -739,9 +722,9 @@ display: inline-flex;
 align-items: center;
 justify-content: center;
 min-width: 74px;
-padding: 4px 10px;
+padding: 4px 9px;
 border-radius: 8px;
-font-size: 14px;
+font-size: 13.5px;
 font-weight: 800;
 font-variant-numeric: tabular-nums;
 line-height: 1.15;
@@ -754,9 +737,9 @@ border: 1px solid rgba(48, 209, 88, 0.36);
 }
 
 .stk-chg-pill.neg {
-background: rgba(255, 55, 95, 0.22);
+background: rgba(255, 55, 95, 0.2);
 color: var(--red-bright);
-border: 1px solid rgba(255, 55, 95, 0.38);
+border: 1px solid rgba(255, 55, 95, 0.36);
 }
 
 .stk-toggle-pill {
@@ -773,13 +756,13 @@ Fantasy Football View (Matchup, League, NFL Scores, Standings)
 ========================================================================== */
 
 .ff-hero-card.ff-hero-win {
-background: linear-gradient(155deg, rgba(48, 209, 88, 0.14) 0%, #141418 60%);
-border-color: rgba(48, 209, 88, 0.3);
+background: linear-gradient(155deg, rgba(48, 209, 88, 0.15) 0%, #141418 60%);
+border-color: rgba(48, 209, 88, 0.32);
 }
 
 .ff-hero-card.ff-hero-loss {
-background: linear-gradient(155deg, rgba(255, 55, 95, 0.14) 0%, #141418 60%);
-border-color: rgba(255, 55, 95, 0.3);
+background: linear-gradient(155deg, rgba(255, 55, 95, 0.15) 0%, #141418 60%);
+border-color: rgba(255, 55, 95, 0.32);
 }
 
 .ff-scoreboard-hero {
@@ -787,7 +770,7 @@ display: grid;
 grid-template-columns: 1fr auto 1fr;
 align-items: center;
 gap: 8px;
-margin-top: 4px;
+margin-top: 6px;
 }
 
 .ff-side {
@@ -799,36 +782,37 @@ text-align: right;
 }
 
 .ff-team-abbrev {
-font-size: 11px;
+font-size: 12px;
 font-weight: 800;
 letter-spacing: 0.06em;
-color: var(--blue);
+color: var(--teal);
 }
 
 .ff-team-name {
-font-size: 13px;
+font-size: 14px;
 font-weight: 700;
-color: var(--text-secondary);
+color: var(--text);
 white-space: nowrap;
 overflow: hidden;
 text-overflow: ellipsis;
-margin-top: 1px;
+margin-top: 2px;
 }
 
 .ff-score-big {
-font-size: 30px;
+font-size: 32px;
 font-weight: 800;
 letter-spacing: -0.03em;
-line-height: 1.1;
-margin-top: 3px;
+line-height: 1.08;
+margin-top: 4px;
+color: var(--text);
 font-variant-numeric: tabular-nums;
 }
 
 .ff-proj-sub {
-font-size: 11px;
+font-size: 12px;
 font-weight: 600;
-color: var(--muted);
-margin-top: 3px;
+color: var(--text-secondary);
+margin-top: 4px;
 font-variant-numeric: tabular-nums;
 }
 
@@ -836,27 +820,27 @@ font-variant-numeric: tabular-nums;
 font-size: 11px;
 font-weight: 800;
 color: var(--muted);
-padding: 4px 6px;
+padding: 5px 7px;
 border-radius: 999px;
-background: rgba(255, 255, 255, 0.05);
+background: rgba(255, 255, 255, 0.06);
 }
 
 .ff-prob-wrap {
-margin-top: 12px;
-padding-top: 10px;
-border-top: 1px solid rgba(255, 255, 255, 0.08);
+margin-top: 14px;
+padding-top: 11px;
+border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .ff-prob-row {
 display: flex;
 align-items: center;
 justify-content: space-between;
-margin-bottom: 5px;
+margin-bottom: 6px;
 font-variant-numeric: tabular-nums;
 }
 
 .ff-prob-val {
-font-size: 12px;
+font-size: 14px;
 font-weight: 800;
 color: var(--muted);
 }
@@ -866,20 +850,20 @@ color: var(--text);
 }
 
 .ff-prob-lbl {
-font-size: 10px;
+font-size: 11px;
 font-weight: 700;
-letter-spacing: 0.07em;
+letter-spacing: 0.08em;
 color: var(--muted);
 }
 
 .ff-bar-track {
 display: flex;
 width: 100%;
-height: 7px;
+height: 9px;
 border-radius: 999px;
 overflow: hidden;
 gap: 2px;
-background: rgba(255, 255, 255, 0.07);
+background: rgba(255, 255, 255, 0.08);
 }
 
 .ff-bar-me {
@@ -898,42 +882,42 @@ border-radius: 0 999px 999px 0;
 display: grid;
 grid-template-columns: repeat(4, 1fr);
 gap: 5px;
-margin-bottom: 10px;
+margin-bottom: 12px;
 }
 
 .ff-tab-btn {
-padding: 8px 4px;
-border-radius: 10px;
-font-size: 12px;
+padding: 9px 4px;
+border-radius: 11px;
+font-size: 13px;
 font-weight: 700;
 background: var(--card-elevated);
-color: var(--muted);
+color: var(--text-secondary);
 border: 1px solid var(--border);
 white-space: nowrap;
 transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 
 .ff-tab-btn.active {
-background: rgba(10, 132, 255, 0.2);
+background: rgba(10, 132, 255, 0.24);
 color: var(--text);
-border-color: rgba(10, 132, 255, 0.5);
+border-color: rgba(10, 132, 255, 0.58);
 }
 
 .ff-side-toggle {
 display: inline-flex;
 gap: 4px;
-background: rgba(255, 255, 255, 0.05);
+background: rgba(255, 255, 255, 0.06);
 border: 1px solid var(--border);
-border-radius: 9px;
+border-radius: 10px;
 padding: 2px;
 }
 
 .ff-mini-pill {
-padding: 4px 10px;
-border-radius: 7px;
-font-size: 11px;
+padding: 5px 12px;
+border-radius: 8px;
+font-size: 12px;
 font-weight: 700;
-color: var(--muted);
+color: var(--text-secondary);
 }
 
 .ff-mini-pill.active {
@@ -944,21 +928,22 @@ color: #ffffff;
 .ff-list {
 display: flex;
 flex-direction: column;
-gap: 7px;
+gap: 8px;
 }
 
 .ff-player-card {
 display: flex;
 flex-direction: column;
-padding: 10px;
-border-radius: 12px;
-background: rgba(255, 255, 255, 0.04);
+padding: 11px 11px;
+border-radius: 14px;
+background: rgba(255, 255, 255, 0.05);
 border: 1px solid var(--border);
 }
 
 .ff-player-card.is-live-game,
 .ff-nfl-card.is-live-game {
-border-color: rgba(48, 209, 88, 0.28);
+border-color: rgba(48, 209, 88, 0.34);
+background: linear-gradient(160deg, rgba(48, 209, 88, 0.07) 0%, rgba(255, 255, 255, 0.04) 100%);
 }
 
 .ff-player-main {
@@ -971,36 +956,37 @@ gap: 8px;
 .ff-player-left {
 display: flex;
 align-items: center;
-gap: 9px;
+gap: 8px;
 min-width: 0;
+flex: 1;
 }
 
 .ff-slot-badge {
-width: 34px;
-padding: 4px 0;
-border-radius: 7px;
+width: 32px;
+padding: 5px 0;
+border-radius: 8px;
 text-align: center;
 font-size: 10px;
 font-weight: 800;
-letter-spacing: 0.03em;
+letter-spacing: 0.02em;
 flex-shrink: 0;
-background: rgba(255, 255, 255, 0.09);
+background: rgba(255, 255, 255, 0.1);
 color: var(--text-secondary);
 }
 
-.ff-slot-qb { background: rgba(255, 55, 95, 0.2); color: #ff7a93; }
-.ff-slot-rb { background: rgba(48, 209, 88, 0.2); color: var(--green-bright); }
-.ff-slot-wr { background: rgba(10, 132, 255, 0.22); color: #5eb0ff; }
-.ff-slot-te { background: rgba(255, 159, 10, 0.22); color: #ffb84d; }
-.ff-slot-flex { background: rgba(191, 90, 242, 0.22); color: #d68fff; }
-.ff-slot-dst { background: rgba(100, 210, 255, 0.18); color: var(--teal); }
-.ff-slot-k { background: rgba(255, 255, 255, 0.12); color: var(--text-secondary); }
+.ff-slot-qb { background: rgba(255, 55, 95, 0.22); color: #ff859d; }
+.ff-slot-rb { background: rgba(48, 209, 88, 0.22); color: var(--green-bright); }
+.ff-slot-wr { background: rgba(10, 132, 255, 0.24); color: #6eb8ff; }
+.ff-slot-te { background: rgba(255, 159, 10, 0.24); color: #ffc061; }
+.ff-slot-flex { background: rgba(191, 90, 242, 0.24); color: #dc9cff; }
+.ff-slot-dst { background: rgba(100, 210, 255, 0.2); color: var(--teal); }
+.ff-slot-k { background: rgba(255, 255, 255, 0.14); color: var(--text-secondary); }
 
 .ff-player-info {
 min-width: 0;
 display: flex;
 flex-direction: column;
-gap: 2px;
+gap: 3px;
 }
 
 .ff-player-name-row {
@@ -1011,8 +997,9 @@ min-width: 0;
 }
 
 .ff-player-name {
-font-size: 14px;
-font-weight: 700;
+font-size: 15px;
+font-weight: 800;
+letter-spacing: -0.01em;
 color: var(--text);
 white-space: nowrap;
 overflow: hidden;
@@ -1020,25 +1007,25 @@ text-overflow: ellipsis;
 }
 
 .ff-inj-tag {
-font-size: 9px;
+font-size: 10px;
 font-weight: 800;
 padding: 1px 5px;
 border-radius: 5px;
-background: rgba(255, 55, 95, 0.22);
+background: rgba(255, 55, 95, 0.24);
 color: var(--red-bright);
 flex-shrink: 0;
 }
 
 .ff-game-line {
-display: inline-flex;
+display: flex;
 align-items: center;
-gap: 5px;
-font-size: 11px;
+flex-wrap: wrap;
+gap: 4px;
+font-size: 10.5px;
 font-weight: 600;
+line-height: 1.25;
+letter-spacing: -0.01em;
 font-variant-numeric: tabular-nums;
-white-space: nowrap;
-overflow: hidden;
-text-overflow: ellipsis;
 }
 
 .ff-game-live {
@@ -1051,7 +1038,7 @@ color: var(--muted);
 
 .ff-game-post {
 color: var(--text-secondary);
-opacity: 0.78;
+opacity: 0.85;
 }
 
 .ff-live-dot {
@@ -1074,57 +1061,60 @@ flex-shrink: 0;
 }
 
 .ff-score-btn {
-padding: 4px 6px;
-margin: -4px -6px;
-border-radius: 9px;
+padding: 5px 7px;
+margin: -5px -7px;
+border-radius: 10px;
 transition: background 0.12s ease, transform 0.1s ease;
 }
 
 .ff-score-btn:active {
 transform: scale(0.95);
-background: rgba(255, 255, 255, 0.08);
+background: rgba(255, 255, 255, 0.1);
 }
 
 .ff-score-btn.is-open {
-background: rgba(10, 132, 255, 0.18);
+background: rgba(10, 132, 255, 0.22);
 }
 
 .ff-player-pts {
-font-size: 16px;
+font-size: 18px;
 font-weight: 800;
 color: var(--text);
 font-variant-numeric: tabular-nums;
-line-height: 1.15;
+line-height: 1.1;
 }
 
 .ff-player-proj {
-font-size: 11px;
+font-size: 11.5px;
 font-weight: 600;
-color: var(--muted);
+color: var(--text-secondary);
+opacity: 0.78;
+margin-top: 2px;
 font-variant-numeric: tabular-nums;
 }
 
 .ff-stat-drawer {
-margin-top: 8px;
-padding: 7px 9px;
-border-radius: 8px;
-background: rgba(0, 0, 0, 0.42);
-border: 1px solid rgba(255, 255, 255, 0.08);
-font-size: 12px;
+margin-top: 9px;
+padding: 8px 10px;
+border-radius: 9px;
+background: rgba(0, 0, 0, 0.48);
+border: 1px solid rgba(255, 255, 255, 0.1);
+border-left: 3px solid var(--blue);
+font-size: 13px;
 font-weight: 700;
-color: var(--text-secondary);
+color: var(--text);
 font-variant-numeric: tabular-nums;
-line-height: 1.35;
+line-height: 1.4;
 }
 
 /* NFL Scores Tab */
 .ff-nfl-card {
 display: flex;
 flex-direction: column;
-gap: 5px;
-padding: 10px 12px;
-border-radius: 12px;
-background: rgba(255, 255, 255, 0.04);
+gap: 6px;
+padding: 12px 13px;
+border-radius: 14px;
+background: rgba(255, 255, 255, 0.05);
 border: 1px solid var(--border);
 }
 
@@ -1133,16 +1123,18 @@ display: flex;
 align-items: center;
 justify-content: space-between;
 gap: 6px;
-margin-bottom: 2px;
+padding-bottom: 5px;
+margin-bottom: 1px;
+border-bottom: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 .ff-nfl-status {
 display: inline-flex;
 align-items: center;
 gap: 5px;
-font-size: 11px;
+font-size: 12px;
 font-weight: 700;
-color: var(--muted);
+color: var(--text-secondary);
 font-variant-numeric: tabular-nums;
 }
 
@@ -1151,7 +1143,7 @@ color: var(--green-bright);
 }
 
 .ff-nfl-down {
-font-size: 11px;
+font-size: 12px;
 font-weight: 700;
 color: var(--orange);
 font-variant-numeric: tabular-nums;
@@ -1159,8 +1151,8 @@ font-variant-numeric: tabular-nums;
 
 .ff-poss-dot {
 color: var(--orange);
-font-size: 9px;
-margin-left: 3px;
+font-size: 10px;
+margin-left: 4px;
 vertical-align: middle;
 }
 
@@ -1168,17 +1160,17 @@ vertical-align: middle;
 .ff-match-row {
 display: flex;
 flex-direction: column;
-gap: 6px;
-padding: 10px 12px;
-border-radius: 12px;
-background: rgba(255, 255, 255, 0.04);
+gap: 8px;
+padding: 12px 13px;
+border-radius: 14px;
+background: rgba(255, 255, 255, 0.05);
 border: 1px solid var(--border);
 }
 
 .ff-match-row.is-mine,
 .ff-stand-row.is-mine {
-background: rgba(10, 132, 255, 0.12);
-border-color: rgba(10, 132, 255, 0.4);
+background: rgba(10, 132, 255, 0.14);
+border-color: rgba(10, 132, 255, 0.45);
 }
 
 .ff-match-line {
@@ -1189,7 +1181,7 @@ gap: 8px;
 }
 
 .ff-match-team {
-font-size: 14px;
+font-size: 15px;
 font-weight: 600;
 color: var(--text-secondary);
 min-width: 0;
@@ -1204,14 +1196,14 @@ font-weight: 800;
 }
 
 .ff-match-rec {
-font-size: 11px;
+font-size: 12px;
 font-weight: 600;
 color: var(--muted);
 margin-left: 5px;
 }
 
 .ff-match-pts {
-font-size: 16px;
+font-size: 18px;
 font-weight: 700;
 color: var(--text-secondary);
 font-variant-numeric: tabular-nums;
@@ -1228,9 +1220,9 @@ display: flex;
 align-items: center;
 justify-content: space-between;
 gap: 10px;
-padding: 10px 12px;
-border-radius: 12px;
-background: rgba(255, 255, 255, 0.04);
+padding: 12px 13px;
+border-radius: 14px;
+background: rgba(255, 255, 255, 0.05);
 border: 1px solid var(--border);
 }
 
@@ -1242,16 +1234,16 @@ min-width: 0;
 }
 
 .ff-rank-num {
-width: 24px;
-height: 24px;
-border-radius: 7px;
+width: 26px;
+height: 26px;
+border-radius: 8px;
 display: inline-flex;
 align-items: center;
 justify-content: center;
-font-size: 12px;
+font-size: 13px;
 font-weight: 800;
-background: rgba(255, 255, 255, 0.07);
-color: var(--text-secondary);
+background: rgba(255, 255, 255, 0.09);
+color: var(--text);
 flex-shrink: 0;
 }
 
@@ -1260,8 +1252,8 @@ min-width: 0;
 }
 
 .ff-stand-name {
-font-size: 14px;
-font-weight: 700;
+font-size: 15px;
+font-weight: 800;
 color: var(--text);
 white-space: nowrap;
 overflow: hidden;
@@ -1269,43 +1261,18 @@ text-overflow: ellipsis;
 }
 
 .ff-stand-pf {
-font-size: 11px;
+font-size: 12px;
 font-weight: 600;
-color: var(--muted);
+color: var(--text-secondary);
+opacity: 0.78;
+margin-top: 1px;
 font-variant-numeric: tabular-nums;
 }
 
 .ff-stand-rec {
-font-size: 14px;
+font-size: 16px;
 font-weight: 800;
-color: var(--text-secondary);
+color: var(--text);
 font-variant-numeric: tabular-nums;
 flex-shrink: 0;
-}
-
-/* ==========================================================================
-Small Screen / Apple Watch Ultra Adjustments
-========================================================================== */
-
-@media (max-width: 360px) {
-.container {
-padding: 8px 8px 20px;
-}
-
-.page-title {
-font-size: 17px;
-}
-
-.stk-hero-val {
-font-size: 28px;
-}
-
-.ff-score-big {
-font-size: 24px;
-}
-
-.ff-tab-btn {
-font-size: 11px;
-padding: 7px 2px;
-}
 }

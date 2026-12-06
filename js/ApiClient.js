@@ -127,6 +127,15 @@ export class ApiClient {
         const state = statusType.state || "pre";
         const rawDetail = String(statusType.shortDetail || "")
           .replace(/\s+(EST|EDT|CST|CDT|MST|MDT|PST|PDT)\b/g, "")
+          .replace(/\s*-\s*1st\b/i, " Q1")
+          .replace(/\s*-\s*2nd\b/i, " Q2")
+          .replace(/\s*-\s*3rd\b/i, " Q3")
+          .replace(/\s*-\s*4th\b/i, " Q4")
+          .replace(/\s*-\s*OT\b/i, " OT")
+          .replace(/^Halftime$/i, "HALF")
+          .replace(/^End of 1st$/i, "END Q1")
+          .replace(/^End of 2nd$/i, "HALF")
+          .replace(/^End of 3rd$/i, "END Q3")
           .trim();
         const cleanTime = rawDetail.replace(/^\d{1,2}\/\d{1,2}\s*-\s*/, "");
         const situation = comp.situation || {};
@@ -189,7 +198,7 @@ export class ApiClient {
           if (state === "in") {
             gameText = `${teamAbbrev} ${teamScore}-${oppScore} ${oppAbbrev} · ${rawDetail}`;
           } else if (state === "post") {
-            gameText = `Final · ${teamAbbrev} ${teamScore}-${oppScore} ${oppAbbrev}`;
+            gameText = `Final ${teamAbbrev} ${teamScore}-${oppScore} ${oppAbbrev}`;
           } else {
             gameText = `${vsPrefix} ${oppAbbrev} · ${cleanTime}`;
           }
@@ -235,8 +244,8 @@ export class ApiClient {
         } else {
           const myProj = me.projected > 0 ? me.projected : me.score;
           const oppProj = opp.projected > 0 ? opp.projected : opp.score;
-          const expDiff = (me.score - opp.score) + 0.80 * ((myProj - me.score) - (oppProj - opp.score));
-          const z = expDiff / Math.sqrt(totalVar);
+          const expDiff = (me.score - opp.score) + 0.75 * ((myProj - me.score) - (oppProj - opp.score));
+          const z = expDiff / (Math.sqrt(totalVar) * 1.50);
           const sign = z < 0 ? -1 : 1;
           const x = Math.abs(z) / Math.SQRT2;
           const t = 1 / (1 + 0.3275911 * x);
