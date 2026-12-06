@@ -130,7 +130,7 @@ class DashboardApp {
 
     const timeStr = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     if (result.source === "live") {
-      this.setBadge(`Synced ${timeStr}`, "badge-ok");
+      this.setBadge(timeStr, "badge-ok");
     } else if (result.source === "cache-error") {
       this.setBadge(`Err: ${result.error || "Cached"}`, "badge-err");
     } else if (result.source === "error") {
@@ -197,7 +197,7 @@ class DashboardApp {
       const cached = this.api.getCachedModule(route);
       if (cached && cached.syncedAt) {
         const t = new Date(cached.syncedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-        this.setBadge(`Synced ${t}`, "badge-ok");
+        this.setBadge(t, "badge-ok");
       }
 
       // Stocks & Fantasy always live-sync; Health & Exercise sync only if not yet cached

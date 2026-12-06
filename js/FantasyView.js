@@ -282,6 +282,23 @@ export class FantasyView {
   }
 
   renderLeagueTab(scoreboard) {
+    const renderTeamLine = (team, isLead) => {
+      const hasProb = team.winProb !== null && team.winProb !== undefined;
+      const isFav = hasProb && team.winProb >= 50;
+      return `
+        <div class="ff-match-line">
+          <div class="ff-match-team-col">
+            <span class="ff-match-team ${isLead ? "is-lead" : ""}">${team.name}</span>
+            <span class="ff-match-rec-sub">${team.record}</span>
+          </div>
+          <div class="ff-match-right">
+            ${hasProb ? `<span class="ff-match-prob ${isFav ? "is-fav" : ""}">${team.winProb}%</span>` : ""}
+            <span class="ff-match-pts ${isLead ? "is-lead" : ""}">${this.fmtPts(team.score)}</span>
+          </div>
+        </div>
+      `;
+    };
+
     return `
       <div class="metric-card">
         <div class="card-top">
@@ -296,24 +313,8 @@ export class FantasyView {
             const aLead = h && a && a.score > h.score;
             return `
               <div class="ff-match-row ${g.isMine ? "is-mine" : ""}">
-                ${a ? `
-                  <div class="ff-match-line">
-                    <span class="ff-match-team ${aLead ? "is-lead" : ""}">
-                      ${a.name}
-                      <span class="ff-match-rec">${a.record}${a.winProb !== null && a.winProb !== undefined ? ` · ${a.winProb}%` : ""}</span>
-                    </span>
-                    <span class="ff-match-pts ${aLead ? "is-lead" : ""}">${this.fmtPts(a.score)}</span>
-                  </div>
-                ` : ""}
-                ${h ? `
-                  <div class="ff-match-line">
-                    <span class="ff-match-team ${hLead ? "is-lead" : ""}">
-                      ${h.name}
-                      <span class="ff-match-rec">${h.record}${h.winProb !== null && h.winProb !== undefined ? ` · ${h.winProb}%` : ""}</span>
-                    </span>
-                    <span class="ff-match-pts ${hLead ? "is-lead" : ""}">${this.fmtPts(h.score)}</span>
-                  </div>
-                ` : ""}
+                ${a ? renderTeamLine(a, aLead) : ""}
+                ${h ? renderTeamLine(h, hLead) : ""}
               </div>
             `;
           }).join("")}
