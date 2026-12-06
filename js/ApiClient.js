@@ -10,8 +10,14 @@ export class ApiClient {
   }
 
   getSecretKey() {
-    const hashParams = new URLSearchParams(window.location.hash.replace("#", ""));
-    return hashParams.get("key") || "";
+    const rawHash = window.location.hash.replace(/^#/, "");
+    const match = rawHash.match(/(?:^|&)key=([^&]*)/);
+    if (!match) return "";
+    try {
+      return decodeURIComponent(match[1]).trim();
+    } catch (e) {
+      return match[1].trim();
+    }
   }
 
   isConfigured() {
