@@ -63,7 +63,11 @@ margin-bottom: 14px;
 }
 
 .header-left {
-display: contents;
+display: flex;
+flex-wrap: wrap;
+align-items: center;
+gap: 8px;
+min-width: 0;
 }
 
 .back-btn {
@@ -77,7 +81,13 @@ padding: 6px 10px;
 border-radius: 999px;
 background: var(--card);
 flex-shrink: 0;
-order: 1;
+}
+
+.page-title {
+font-size: 22px;
+font-weight: 800;
+letter-spacing: -0.02em;
+line-height: 1.15;
 }
 
 .header-right {
@@ -86,17 +96,6 @@ align-items: center;
 gap: 6px;
 flex-shrink: 0;
 margin-left: auto;
-order: 2;
-}
-
-.page-title {
-width: 100%;
-font-size: 22px;
-font-weight: 800;
-letter-spacing: -0.02em;
-line-height: 1.15;
-margin-top: 2px;
-order: 3;
 }
 
 .badge {
@@ -110,20 +109,9 @@ border: 1px solid var(--border);
 white-space: nowrap;
 }
 
-.badge-ok {
-color: var(--green);
-border-color: rgba(48, 209, 88, 0.35);
-}
-
-.badge-sync {
-color: var(--blue);
-border-color: rgba(10, 132, 255, 0.35);
-}
-
-.badge-err {
-color: var(--red);
-border-color: rgba(255, 55, 95, 0.35);
-}
+.badge-ok { color: var(--green); border-color: rgba(48, 209, 88, 0.35); }
+.badge-sync { color: var(--blue); border-color: rgba(10, 132, 255, 0.35); }
+.badge-err { color: var(--red); border-color: rgba(255, 55, 95, 0.35); }
 
 .refresh-btn {
 display: inline-flex;
@@ -142,9 +130,7 @@ transform: scale(0.94);
 }
 
 @keyframes spin {
-to {
-transform: rotate(360deg);
-}
+to { transform: rotate(360deg); }
 }
 
 .spinning {
@@ -155,21 +141,21 @@ animation: spin 0.65s linear infinite;
 .hub-grid {
 display: grid;
 grid-template-columns: repeat(2, 1fr);
-gap: 8px;
+gap: 10px;
 }
 
 .hub-tile {
 width: 100%;
-min-height: 98px;
+min-height: 108px;
 text-align: left;
 background: var(--card);
-border: 1px solid var(--border);
+border: 1px solid #3a3a3c;
 border-radius: 16px;
-padding: 12px;
+padding: 13px;
 display: flex;
 flex-direction: column;
 justify-content: space-between;
-gap: 10px;
+gap: 12px;
 }
 
 .hub-tile:active {
@@ -193,9 +179,9 @@ flex-shrink: 0;
 }
 
 .tile-sync {
-font-size: 9px;
-font-weight: 600;
-color: var(--muted);
+font-size: 10px;
+font-weight: 700;
+color: #aeaeb2;
 white-space: nowrap;
 }
 
@@ -205,7 +191,7 @@ min-width: 0;
 }
 
 .tile-title {
-font-size: 17px;
+font-size: 19px;
 font-weight: 800;
 letter-spacing: -0.02em;
 color: #ffffff;
@@ -213,41 +199,40 @@ line-height: 1.15;
 }
 
 .tile-sub {
-font-size: 11px;
-font-weight: 500;
-color: var(--muted);
-margin-top: 2px;
+font-size: 12px;
+font-weight: 600;
+color: #aeaeb2;
+margin-top: 3px;
 white-space: nowrap;
 overflow: hidden;
 text-overflow: ellipsis;
 }
 
 .phase-pill {
-font-size: 9px;
+font-size: 10px;
 font-weight: 700;
 text-transform: uppercase;
 letter-spacing: 0.04em;
 color: var(--muted);
 background: var(--surface);
-padding: 2px 6px;
+padding: 3px 7px;
 border-radius: 6px;
 flex-shrink: 0;
 }
 
-/* Metric & Module Cards */
+/* Metric Cards (HealthView & ExerciseView) */
 .metric-card {
 background: var(--card);
 border: 1px solid var(--border);
 border-radius: 16px;
 padding: 13px;
-touch-action: pan-y;
 }
 
 .card-top {
 display: flex;
 align-items: center;
 justify-content: space-between;
-margin-bottom: 6px;
+margin-bottom: 10px;
 }
 
 .card-title {
@@ -259,18 +244,18 @@ font-size: 14px;
 }
 
 .period-badge {
-font-size: 11px;
-font-weight: 500;
-color: var(--muted);
+font-size: 12px;
+font-weight: 600;
+color: #aeaeb2;
 }
 
-/* Split Summary + Inline Controls Row */
+/* Inline Summary + Compact Controls Layout */
 .summary-row-split {
 display: flex;
 align-items: flex-end;
 justify-content: space-between;
 gap: 8px;
-margin-bottom: 10px;
+margin-bottom: 12px;
 }
 
 .summary-block {
@@ -280,17 +265,17 @@ min-width: 0;
 .qualifier {
 font-size: 11px;
 font-weight: 700;
-letter-spacing: 0.05em;
+letter-spacing: 0.06em;
 text-transform: uppercase;
 color: #aeaeb2;
 }
 
 .primary-row {
 display: flex;
-align-items: baseline;
 flex-wrap: wrap;
-gap: 6px;
-margin-top: 2px;
+align-items: baseline;
+gap: 5px;
+margin-top: 3px;
 }
 
 .primary-val {
@@ -298,6 +283,7 @@ font-size: 30px;
 font-weight: 800;
 letter-spacing: -0.02em;
 line-height: 1.05;
+color: #ffffff;
 }
 
 .primary-unit {
@@ -306,55 +292,55 @@ font-weight: 600;
 color: #aeaeb2;
 }
 
+/* Weight Delta Pill */
 .delta-pill {
 font-size: 11px;
 font-weight: 700;
 padding: 2px 7px;
 border-radius: 999px;
 background: var(--surface);
-color: var(--muted);
-align-self: center;
+color: #d1d1d6;
+margin-left: 2px;
+white-space: nowrap;
 }
 
 .delta-good {
 color: var(--green);
-background: rgba(48, 209, 88, 0.14);
+background: rgba(48, 209, 88, 0.16);
 }
 
 .delta-warn {
 color: var(--orange);
-background: rgba(255, 159, 10, 0.14);
+background: rgba(255, 159, 10, 0.16);
 }
 
 .delta-neutral {
-color: var(--muted);
+color: #aeaeb2;
 }
 
-/* Compact Inline Timescale + Prev/Next Controls */
 .inline-controls {
 display: flex;
 flex-direction: column;
 align-items: flex-end;
-gap: 5px;
+gap: 6px;
 flex-shrink: 0;
 }
 
+/* Compact Segmented Timescale Selector */
 .segmented {
-display: grid;
+display: inline-grid;
 grid-template-columns: repeat(4, 1fr);
 background: var(--surface);
 padding: 2px;
 border-radius: 9px;
-width: 124px;
 }
 
 .scale-tab {
-padding: 4px 0;
+padding: 5px 8px;
 font-size: 11px;
 font-weight: 700;
 border-radius: 7px;
 color: var(--muted);
-text-align: center;
 }
 
 .scale-tab.active {
@@ -362,10 +348,11 @@ background: #636366;
 color: #ffffff;
 }
 
+/* Compact Prev/Next Arrow Buttons */
 .inline-nav {
 display: inline-flex;
 align-items: center;
-gap: 4px;
+gap: 5px;
 }
 
 .icon-nav-btn {
@@ -373,13 +360,13 @@ display: inline-flex;
 align-items: center;
 justify-content: center;
 width: 28px;
-height: 22px;
+height: 24px;
 border-radius: 7px;
 background: var(--surface);
 color: #ffffff;
 }
 
-.icon-nav-btn:active {
+.icon-nav-btn:active:not(:disabled) {
 background: #48484a;
 }
 
@@ -387,7 +374,7 @@ background: #48484a;
 .chart-wrap {
 position: relative;
 width: 100%;
-height: 150px;
+height: 145px;
 margin-top: 2px;
 }
 
@@ -396,54 +383,31 @@ width: 100% !important;
 height: 100% !important;
 }
 
-/* Scaffold Placeholder Card (Stocks & Fantasy) */
-.scaffold-card {
-background: var(--card);
-border: 1px solid var(--border);
-border-radius: 16px;
-padding: 18px 16px;
-text-align: center;
-}
-
-.scaffold-title {
-font-size: 16px;
-font-weight: 800;
-margin-bottom: 6px;
-}
-
-.scaffold-desc {
-font-size: 12px;
-color: var(--muted);
-line-height: 1.45;
-}
-
-/* 5/3/1 Exercise Module — Apple Watch High-Legibility UI */
+/* ExerciseView: Watch-Optimized Selectors & Gym Cards */
 .ex-selector-group {
-display: flex;
-flex-direction: column;
-gap: 4px;
+width: 100%;
 }
 
 .ex-selector-label {
 font-size: 10px;
-font-weight: 700;
+font-weight: 800;
 letter-spacing: 0.06em;
-color: var(--muted);
-padding-left: 2px;
+color: #aeaeb2;
+margin-bottom: 5px;
 }
 
 .ex-pill-row {
 display: grid;
-gap: 5px;
+gap: 6px;
 }
 
 .ex-sel-pill {
-padding: 8px 4px;
+padding: 9px 4px;
 border-radius: 10px;
 background: var(--surface);
-color: var(--muted);
-font-size: 12px;
-font-weight: 700;
+color: #d1d1d6;
+font-size: 13px;
+font-weight: 800;
 text-align: center;
 white-space: nowrap;
 overflow: hidden;
@@ -457,36 +421,38 @@ color: #000000;
 
 .ex-card-header {
 display: flex;
-align-items: center;
+align-items: baseline;
 justify-content: space-between;
+gap: 8px;
 margin-bottom: 10px;
 }
 
 .ex-card-title {
-font-size: 16px;
+font-size: 17px;
 font-weight: 800;
 color: var(--green);
-line-height: 1.2;
+letter-spacing: -0.01em;
 }
 
 .ex-card-sub {
 font-size: 11px;
 font-weight: 600;
-color: var(--muted);
+color: #aeaeb2;
 margin-top: 2px;
 }
 
-/* 3-Column SETS | REPS | WEIGHT Grid */
+/* 3-Column Header & Rows (SETS | REPS | WEIGHT) */
 .ex-watch-head {
 display: grid;
-grid-template-columns: 1fr 1fr 1.3fr;
+grid-template-columns: 1fr 1fr 1.4fr;
 align-items: center;
 padding: 0 8px 6px;
-border-bottom: 1px solid var(--border);
+border-bottom: 1px solid #3a3a3c;
+margin-bottom: 6px;
 font-size: 10px;
-font-weight: 700;
-letter-spacing: 0.05em;
-color: var(--muted);
+font-weight: 800;
+letter-spacing: 0.06em;
+color: #aeaeb2;
 }
 
 .ex-col-center {
@@ -500,33 +466,33 @@ text-align: right;
 .ex-list {
 display: flex;
 flex-direction: column;
-gap: 5px;
-margin-top: 6px;
+gap: 6px;
 }
 
 .ex-watch-row {
 display: grid;
-grid-template-columns: 1fr 1fr 1.3fr;
+grid-template-columns: 1fr 1fr 1.4fr;
 align-items: center;
-padding: 8px;
-border-radius: 10px;
-background: rgba(255, 255, 255, 0.04);
+background: var(--surface);
+border-radius: 11px;
+padding: 10px 8px;
 }
 
 .ex-watch-row.is-warmup {
-opacity: 0.65;
+opacity: 0.72;
 }
 
 .ex-watch-row.is-amrap {
-background: rgba(48, 209, 88, 0.14);
-border: 1px solid rgba(48, 209, 88, 0.35);
+background: rgba(48, 209, 88, 0.16);
+border: 1px solid rgba(48, 209, 88, 0.45);
 }
 
 .ex-num-big {
-text-align: center;
 font-size: 18px;
 font-weight: 800;
 color: #ffffff;
+text-align: center;
+font-variant-numeric: tabular-nums;
 }
 
 .ex-amrap-reps {
@@ -534,54 +500,40 @@ color: var(--green);
 }
 
 .ex-wt-big {
-text-align: right;
-font-size: 20px;
+font-size: 19px;
 font-weight: 800;
 color: var(--orange);
+text-align: right;
+font-variant-numeric: tabular-nums;
 }
 
 .ex-wt-big.is-assisted {
 color: var(--cyan);
 }
 
+/* Scaffold Cards (Stocks & Fantasy) */
+.scaffold-card {
+background: var(--card);
+border: 1px solid var(--border);
+border-radius: 16px;
+padding: 16px 14px;
+}
+
+.scaffold-title {
+font-size: 16px;
+font-weight: 800;
+margin-bottom: 6px;
+}
+
+.scaffold-desc {
+font-size: 12px;
+line-height: 1.45;
+color: var(--muted);
+}
+
 @media (min-width: 480px) {
-.container {
-padding: 20px 18px 32px;
-}
-
-.header {
-flex-wrap: nowrap;
-}
-
-.page-title {
-width: auto;
-font-size: 24px;
-margin-top: 0;
-order: 2;
-}
-
-.header-right {
-order: 3;
-}
-
-.hub-grid {
-gap: 12px;
-}
-
-.hub-tile {
-min-height: 118px;
-padding: 16px;
-}
-
-.tile-title {
-font-size: 20px;
-}
-
-.primary-val {
-font-size: 36px;
-}
-
-.chart-wrap {
-height: 200px;
-}
+.container { padding: 20px 18px 32px; }
+.page-title { font-size: 26px; }
+.primary-val { font-size: 36px; }
+.chart-wrap { height: 200px; }
 }
