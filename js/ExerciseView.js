@@ -15,10 +15,7 @@ export class ExerciseView {
     this.storageKey = "cmd_hub_exercise_selection_v1";
 
     const saved = this.loadSelection();
-    this.selectedWeek = saved.week;
-    this.selectedDay = saved.day;
-
-    // Standard 5/3/1 wave percentages with warm-up sets and AMRAP top sets
+    // Standard 5/3/1 wave percentages with warm-up sets, AMRAP top sets, and 5x5 FSL
     this.weekSchemes = {
       1: {
         shortLabel: "5s",
@@ -29,7 +26,8 @@ export class ExerciseView {
           { pct: 0.60, sets: "1", reps: "3", tag: "warmup" },
           { pct: 0.65, sets: "1", reps: "5", tag: "work" },
           { pct: 0.75, sets: "1", reps: "5", tag: "work" },
-          { pct: 0.85, sets: "1", reps: "5+", tag: "amrap" }
+          { pct: 0.85, sets: "1", reps: "5+", tag: "amrap" },
+          { pct: 0.65, sets: "5", reps: "5", tag: "fsl" }
         ]
       },
       2: {
@@ -41,7 +39,8 @@ export class ExerciseView {
           { pct: 0.60, sets: "1", reps: "3", tag: "warmup" },
           { pct: 0.70, sets: "1", reps: "3", tag: "work" },
           { pct: 0.80, sets: "1", reps: "3", tag: "work" },
-          { pct: 0.90, sets: "1", reps: "3+", tag: "amrap" }
+          { pct: 0.90, sets: "1", reps: "3+", tag: "amrap" },
+          { pct: 0.70, sets: "5", reps: "5", tag: "fsl" }
         ]
       },
       3: {
@@ -53,7 +52,8 @@ export class ExerciseView {
           { pct: 0.60, sets: "1", reps: "3", tag: "warmup" },
           { pct: 0.75, sets: "1", reps: "5", tag: "work" },
           { pct: 0.85, sets: "1", reps: "3", tag: "work" },
-          { pct: 0.95, sets: "1", reps: "1+", tag: "amrap" }
+          { pct: 0.95, sets: "1", reps: "1+", tag: "amrap" },
+          { pct: 0.75, sets: "5", reps: "5", tag: "fsl" }
         ]
       }
     };
@@ -207,18 +207,20 @@ export class ExerciseView {
 
     const activeDay = this.days.find(d => d.day === this.selectedDay) || this.days[0];
     const scheme = this.weekSchemes[this.selectedWeek] || this.weekSchemes[1];
+    // Sheet stores 1RM; compute 90% Training Max rounded to nearest 2.5 lbs (MROUND 2.5)
+    const effectiveTM = this.roundTo2Point5(activeDay.tm * 0.90);
 
     const computedSets = scheme.sets.map((s) => {
-      const weight = this.roundTo2Point5(activeDay.tm * s.pct);
+      const weight = this.roundTo2Point5(effectiveTM * s.pct);
       const res = activeDay.bw !== null && activeDay.bw !== undefined
         ? this.roundTo2Point5(weight - activeDay.bw)
         : null;
 
-      // Show only the assistance counterweight when assisted (res <= 0); otherwise show load / added weight
-      const isAssisted = res !== null && res <= 0;
-      const displayWeight = isAssisted
+      // Negative values indicate assisted counterweight; positive/zero show clean load without '+'
+      const isAssisted = res !== null && res < 0;
+      const displayWeight = res !== null
         ? this.formatNum(res)
-        : (res !== null && res > 0 ? `+${this.formatNum(res)}` : this.formatNum(weight));
+        : this.formatNum(weight);
 
       return {
         displayWeight,
@@ -262,7 +264,7 @@ export class ExerciseView {
         <div class="ex-card-header">
           <div>
             <div class="ex-card-title">${activeDay.mainLift}</div>
-            <div class="ex-card-sub">${scheme.label} · TM ${this.formatNum(activeDay.tm)}${activeDay.bw ? ` · BW ${this.formatNum(activeDay.bw)}` : ""}</div>
+            <div class="ex-card-sub">${scheme.label} · TM ${this.formatNum(effectiveTM)}${activeDay.bw ? ` · BW ${this.formatNum(activeDay.bw)}` : ""}</div>
           </div>
         </div>
 
