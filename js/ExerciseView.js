@@ -15,6 +15,9 @@ export class ExerciseView {
     this.storageKey = "cmd_hub_exercise_selection_v1";
 
     const saved = this.loadSelection();
+    this.selectedWeek = saved.week;
+    this.selectedDay = saved.day;
+
     // Standard 5/3/1 wave percentages with warm-up sets, AMRAP top sets, and 5x5 FSL
     this.weekSchemes = {
       1: {
@@ -209,10 +212,15 @@ export class ExerciseView {
     const scheme = this.weekSchemes[this.selectedWeek] || this.weekSchemes[1];
     // Sheet stores 1RM; compute 90% Training Max rounded to nearest 2.5 lbs (MROUND 2.5)
     const effectiveTM = this.roundTo2Point5(activeDay.tm * 0.90);
+    // Only subtract bodyweight on bodyweight-based lifts (e.g., Pull-Ups, Dips, Chin-Ups)
+    const isBodyweightLift = activeDay.bw !== null &&
+      activeDay.bw !== undefined &&
+      activeDay.bw > 0 &&
+      /(pull|chin|dip|muscle|bodyweight|\bbw\b)/i.test(`${activeDay.mainLift || ""} ${activeDay.title || ""}`);
 
     const computedSets = scheme.sets.map((s) => {
       const weight = this.roundTo2Point5(effectiveTM * s.pct);
-      const res = activeDay.bw !== null && activeDay.bw !== undefined
+      const res = isBodyweightLift
         ? this.roundTo2Point5(weight - activeDay.bw)
         : null;
 
@@ -264,7 +272,7 @@ export class ExerciseView {
         <div class="ex-card-header">
           <div>
             <div class="ex-card-title">${activeDay.mainLift}</div>
-            <div class="ex-card-sub">${scheme.label} · TM ${this.formatNum(effectiveTM)}${activeDay.bw ? ` · BW ${this.formatNum(activeDay.bw)}` : ""}</div>
+            <div class="ex-card-sub">${scheme.label} · TM ${this.formatNum(effectiveTM)}${isBodyweightLift ? ` · BW ${this.formatNum(activeDay.bw)}` : ""}</div>
           </div>
         </div>
 
