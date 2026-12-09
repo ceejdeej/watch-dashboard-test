@@ -1,58 +1,59 @@
 /**
  * ExerciseView
- * Renders a condensed, Apple Watch-optimized 5/3/1 workout view with
- * separate Lift & Week selector bars, clean %/Weight/Sets/Reps rows,
- * and stacked 2-line assistance cards.
+ * Renders an Apple Watch-optimized 5/3/1 training view with two sub-tabs:
+ *  - Workout: Week & Lift selectors, main 5/3/1 sets, and assistance cards
+ *  - Progress: Pull-Ups TM, Dips TM, and Cycle Deviation charts from the Cycles tab
  */
 export class ExerciseView {
   constructor(containerEl) {
     this.container = containerEl;
     this.days = [];
+    this.cycles = [];
+    this.activeTab = "workout"; // "workout" | "progress"
+    this.progressRange = "10";  // "10" | "all"
+    this.charts = {};
     this.storageKey = "cmd_hub_exercise_selection_v1";
 
     const saved = this.loadSelection();
     this.selectedWeek = saved.week;
     this.selectedDay = saved.day;
 
-    // Standard 5/3/1 + 5x5 FSL percentage schemes
+    // Standard 5/3/1 wave percentages with warm-up sets and AMRAP top sets
     this.weekSchemes = {
       1: {
-        shortLabel: "Wk 1 · 5s",
-        label: "Week 1 (5s)",
+        shortLabel: "5s",
+        label: "Week 1 · 5/5/5+",
         sets: [
           { pct: 0.40, sets: "1", reps: "5", tag: "warmup" },
           { pct: 0.50, sets: "1", reps: "5", tag: "warmup" },
           { pct: 0.60, sets: "1", reps: "3", tag: "warmup" },
           { pct: 0.65, sets: "1", reps: "5", tag: "work" },
           { pct: 0.75, sets: "1", reps: "5", tag: "work" },
-          { pct: 0.85, sets: "1", reps: "5+", tag: "amrap" },
-          { pct: 0.65, sets: "5", reps: "5", tag: "fsl" }
+          { pct: 0.85, sets: "1", reps: "5+", tag: "amrap" }
         ]
       },
       2: {
-        shortLabel: "Wk 2 · 3s",
-        label: "Week 2 (3s)",
+        shortLabel: "3s",
+        label: "Week 2 · 3/3/3+",
         sets: [
           { pct: 0.40, sets: "1", reps: "5", tag: "warmup" },
           { pct: 0.50, sets: "1", reps: "5", tag: "warmup" },
           { pct: 0.60, sets: "1", reps: "3", tag: "warmup" },
           { pct: 0.70, sets: "1", reps: "3", tag: "work" },
           { pct: 0.80, sets: "1", reps: "3", tag: "work" },
-          { pct: 0.90, sets: "1", reps: "3+", tag: "amrap" },
-          { pct: 0.70, sets: "5", reps: "5", tag: "fsl" }
+          { pct: 0.90, sets: "1", reps: "3+", tag: "amrap" }
         ]
       },
       3: {
-        shortLabel: "Wk 3 · 5/3/1",
-        label: "Week 3 (5/3/1)",
+        shortLabel: "5/3/1",
+        label: "Week 3 · 5/3/1+",
         sets: [
           { pct: 0.40, sets: "1", reps: "5", tag: "warmup" },
           { pct: 0.50, sets: "1", reps: "5", tag: "warmup" },
           { pct: 0.60, sets: "1", reps: "3", tag: "warmup" },
           { pct: 0.75, sets: "1", reps: "5", tag: "work" },
           { pct: 0.85, sets: "1", reps: "3", tag: "work" },
-          { pct: 0.95, sets: "1", reps: "1+", tag: "amrap" },
-          { pct: 0.75, sets: "5", reps: "5", tag: "fsl" }
+          { pct: 0.95, sets: "1", reps: "1+", tag: "amrap" }
         ]
       }
     };
@@ -65,11 +66,11 @@ export class ExerciseView {
         const parsed = JSON.parse(raw);
         return {
           week: [1, 2, 3].includes(Number(parsed.week)) ? Number(parsed.week) : 1,
-          day: Number(parsed.day) || 1
+          day: Number(parsed.day) > 0 ? Number(parsed.day) : 1
         };
       }
     } catch (e) {
-      // Ignore storage read errors
+      // Ignore storage errors
     }
     return { week: 1, day: 1 };
   }
@@ -81,12 +82,25 @@ export class ExerciseView {
         JSON.stringify({ week: this.selectedWeek, day: this.selectedDay })
       );
     } catch (e) {
-      // Ignore storage write errors
+      // Ignore storage errors
     }
   }
 
-  setData(exerciseDays) {
-    this.days = Array.isArray(exerciseDays) ? exerciseDays : [];
+  setData(exercisePayload) {
+    if (Array.isArray(exercisePayload)) {
+      // Backward compatibility with legacy cached array format
+      this.days = exercisePayload;
+      this.cycles = [];
+    } else if (exercisePayload && typeof exercisePayload === "object") {
+      this.days = Array.isArray(exercisePayload.days) ? exercisePayload.days : [];
+      this.cycles = Array.isArray(exercisePayload.cycles)
+        ? [...exercisePayload.cycles].sort((a, b) => a.date.localeCompare(b.date))
+        : [];
+    } else {
+      this.days = [];
+      this.cycles = [];
+    }
+
     if (this.days.length && !this.days.some(d => d.day === this.selectedDay)) {
       this.selectedDay = this.days[0].day;
     }
@@ -103,7 +117,15 @@ export class ExerciseView {
   }
 
   hide() {
+    this.destroyCharts();
     this.container.classList.add("hidden");
+  }
+
+  destroyCharts() {
+    Object.values(this.charts).forEach(ch => {
+      if (ch) ch.destroy();
+    });
+    this.charts = {};
   }
 
   roundTo2Point5(val) {
@@ -112,6 +134,26 @@ export class ExerciseView {
 
   formatNum(val) {
     return Number.isInteger(val) ? String(val) : val.toFixed(1).replace(/\.0$/, "");
+  }
+
+  parseLocalDate(iso) {
+    const clean = String(iso || "").trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(clean)) {
+      const [y, m, d] = clean.slice(0, 10).split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+    const fallback = new Date(clean);
+    return isNaN(fallback.getTime()) ? new Date() : fallback;
+  }
+
+  formatShortDate(iso) {
+    return this.parseLocalDate(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  }
+
+  daysBetween(isoA, isoB) {
+    const a = this.parseLocalDate(isoA);
+    const b = this.parseLocalDate(isoB);
+    return Math.round((b.getTime() - a.getTime()) / 86400000);
   }
 
   parseSetsReps(sr) {
@@ -123,14 +165,44 @@ export class ExerciseView {
   }
 
   render() {
+    this.destroyCharts();
+
+    const subtabsHtml = `
+      <div class="ex-subtabs" role="tablist">
+        <button data-ex-tab="workout" class="ex-tab-btn ${this.activeTab === "workout" ? "active" : ""}">Workout</button>
+        <button data-ex-tab="progress" class="ex-tab-btn ${this.activeTab === "progress" ? "active" : ""}">Progress</button>
+      </div>
+    `;
+
+    const bodyHtml = this.activeTab === "progress"
+      ? this.renderProgressView()
+      : this.renderWorkoutView();
+
+    this.container.innerHTML = subtabsHtml + bodyHtml;
+
+    this.container.querySelectorAll("[data-ex-tab]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        this.activeTab = btn.dataset.exTab;
+        this.render();
+      });
+    });
+
+    if (this.activeTab === "workout") {
+      this.bindWorkoutEvents();
+    } else {
+      this.bindProgressEvents();
+      this.drawProgressCharts();
+    }
+  }
+
+  renderWorkoutView() {
     if (!this.days.length) {
-      this.container.innerHTML = `
+      return `
         <div class="scaffold-card">
           <div class="scaffold-title" style="color: var(--green);">5/3/1 Training</div>
           <p class="scaffold-desc">No workout rows found in the "Exercise" tab yet.</p>
         </div>
       `;
-      return;
     }
 
     const activeDay = this.days.find(d => d.day === this.selectedDay) || this.days[0];
@@ -157,7 +229,7 @@ export class ExerciseView {
       };
     });
 
-    this.container.innerHTML = `
+    return `
       <!-- Watch-Friendly Week & Lift Selector -->
       <div class="metric-card" style="margin-bottom: 10px;">
         <div class="ex-selector-group" style="margin-bottom: 8px;">
@@ -243,7 +315,9 @@ export class ExerciseView {
         `;
       }).join("")}
     `;
+  }
 
+  bindWorkoutEvents() {
     this.container.querySelectorAll("[data-select-day]").forEach(btn => {
       btn.addEventListener("click", () => {
         this.selectedDay = Number(btn.dataset.selectDay);
@@ -258,6 +332,371 @@ export class ExerciseView {
         this.saveSelection();
         this.render();
       });
+    });
+  }
+
+  getVisibleCycles() {
+    if (this.progressRange === "10" && this.cycles.length > 10) {
+      return this.cycles.slice(-10);
+    }
+    return this.cycles;
+  }
+
+  buildDeviationItems(visibleCycles) {
+    const items = [];
+    for (let i = 0; i < visibleCycles.length - 1; i++) {
+      const cur = visibleCycles[i];
+      const next = visibleCycles[i + 1];
+      const actualDays = this.daysBetween(cur.date, next.date);
+      const targetDays = cur.targetDays || 21;
+      const deviation = actualDays - targetDays;
+      items.push({
+        date: cur.date,
+        label: this.formatShortDate(cur.date),
+        actualDays,
+        targetDays,
+        deviation
+      });
+    }
+    return items;
+  }
+
+  calcLiftSummary(visibleCycles, field) {
+    const valid = visibleCycles
+      .map(c => c[field])
+      .filter(v => v !== null && v !== undefined && !isNaN(v));
+    if (!valid.length) {
+      return { latest: "--", deltaText: "", deltaClass: "" };
+    }
+    const latest = this.formatNum(valid[valid.length - 1]);
+    if (valid.length < 2) {
+      return { latest, deltaText: "", deltaClass: "" };
+    }
+    const diff = Number((valid[valid.length - 1] - valid[0]).toFixed(1));
+    if (diff === 0) {
+      return { latest, deltaText: "0 lbs", deltaClass: "delta-neutral" };
+    }
+    return {
+      latest,
+      deltaText: `${diff > 0 ? "+" : ""}${this.formatNum(diff)} lbs`,
+      deltaClass: diff > 0 ? "delta-good" : "delta-warn"
+    };
+  }
+
+  renderProgressView() {
+    if (!this.cycles.length) {
+      return `
+        <div class="scaffold-card">
+          <div class="scaffold-title" style="color: var(--green);">Cycle Progress</div>
+          <p class="scaffold-desc">
+            Add a "Cycles" tab to your Google Sheet with columns:<br />
+            <strong>Date | PullUpsTM | DipsTM | TargetDays</strong>
+          </p>
+        </div>
+      `;
+    }
+
+    const visible = this.getVisibleCycles();
+    const pullSummary = this.calcLiftSummary(visible, "pullUpsTM");
+    const dipsSummary = this.calcLiftSummary(visible, "dipsTM");
+    const devItems = this.buildDeviationItems(visible);
+
+    // Active (current) cycle status
+    const latestCycle = this.cycles[this.cycles.length - 1];
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const activeDayNum = Math.max(1, this.daysBetween(latestCycle.date, todayIso) + 1);
+    const activeTarget = latestCycle.targetDays || 21;
+    const activeOver = activeDayNum > activeTarget;
+    const currentCyclePill = `<span class="delta-pill ${activeOver ? "delta-warn" : "delta-good"}">Day ${activeDayNum} / ${activeTarget}</span>`;
+
+    // Average deviation & cycle length across visible completed cycles
+    let avgDevText = "--";
+    let avgLenText = "";
+    if (devItems.length) {
+      const avgDev = devItems.reduce((s, d) => s + d.deviation, 0) / devItems.length;
+      const avgLen = devItems.reduce((s, d) => s + d.actualDays, 0) / devItems.length;
+      avgDevText = `${avgDev > 0 ? "+" : ""}${avgDev.toFixed(1)}`;
+      avgLenText = `Avg ${avgLen.toFixed(1)}d · ${devItems.length} cycle${devItems.length === 1 ? "" : "s"}`;
+    }
+
+    const rangeLabel = visible.length > 1
+      ? `${this.formatShortDate(visible[0].date)} – ${this.formatShortDate(visible[visible.length - 1].date)}`
+      : this.formatShortDate(visible[0].date);
+
+    const rangeToggleHtml = this.cycles.length > 10 ? `
+      <div class="ex-prog-toolbar">
+        <span class="ex-selector-label">SHOWING ${visible.length} OF ${this.cycles.length} CYCLES</span>
+        <div class="segmented" role="tablist" aria-label="Cycle Range">
+          <button data-prog-range="10" class="scale-tab ${this.progressRange === "10" ? "active" : ""}">Last 10</button>
+          <button data-prog-range="all" class="scale-tab ${this.progressRange === "all" ? "active" : ""}">All</button>
+        </div>
+      </div>
+    ` : "";
+
+    return `
+      ${rangeToggleHtml}
+
+      <!-- Pull-Ups TM Card -->
+      <div class="metric-card" style="margin-bottom: 10px;">
+        <div class="card-top">
+          <div class="card-title" style="color: var(--green);">Pull-Ups TM</div>
+          <span class="period-badge">${rangeLabel}</span>
+        </div>
+        <div class="summary-block" style="margin-bottom: 8px;">
+          <div class="qualifier">CURRENT TRAINING MAX</div>
+          <div class="primary-row">
+            <span class="primary-val">${pullSummary.latest}</span>
+            <span class="primary-unit">lbs</span>
+            ${pullSummary.deltaText ? `<span class="delta-pill ${pullSummary.deltaClass}">${pullSummary.deltaText}</span>` : ""}
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="exPullUpsChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Dips TM Card -->
+      <div class="metric-card" style="margin-bottom: 10px;">
+        <div class="card-top">
+          <div class="card-title" style="color: var(--blue);">Dips TM</div>
+          <span class="period-badge">${rangeLabel}</span>
+        </div>
+        <div class="summary-block" style="margin-bottom: 8px;">
+          <div class="qualifier">CURRENT TRAINING MAX</div>
+          <div class="primary-row">
+            <span class="primary-val">${dipsSummary.latest}</span>
+            <span class="primary-unit">lbs</span>
+            ${dipsSummary.deltaText ? `<span class="delta-pill ${dipsSummary.deltaClass}">${dipsSummary.deltaText}</span>` : ""}
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="exDipsChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Cycle Deviation Card -->
+      <div class="metric-card">
+        <div class="card-top">
+          <div class="card-title" style="color: var(--orange);">Cycle Deviation</div>
+          ${currentCyclePill}
+        </div>
+        <div class="summary-block" style="margin-bottom: 8px;">
+          <div class="qualifier">AVG VS TARGET</div>
+          <div class="primary-row">
+            <span class="primary-val">${avgDevText}</span>
+            <span class="primary-unit">days</span>
+            ${avgLenText ? `<span class="ex-prog-meta">${avgLenText}</span>` : ""}
+          </div>
+        </div>
+        ${devItems.length ? `
+          <div class="chart-wrap">
+            <canvas id="exDeviationChart"></canvas>
+          </div>
+        ` : `<div class="scaffold-desc" style="text-align: left; padding: 6px 0;">Log a second cycle start date to track cycle length deviations.</div>`}
+      </div>
+    `;
+  }
+
+  bindProgressEvents() {
+    this.container.querySelectorAll("[data-prog-range]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        this.progressRange = btn.dataset.progRange;
+        this.render();
+      });
+    });
+  }
+
+  drawProgressCharts() {
+    if (!this.cycles.length || typeof Chart === "undefined") return;
+
+    const visible = this.getVisibleCycles();
+    const labels = visible.map(c => this.formatShortDate(c.date));
+
+    this.drawTmLineChart(
+      "pullUps",
+      "exPullUpsChart",
+      labels,
+      visible.map(c => c.pullUpsTM),
+      "#30d158"
+    );
+
+    this.drawTmLineChart(
+      "dips",
+      "exDipsChart",
+      labels,
+      visible.map(c => c.dipsTM),
+      "#0a84ff"
+    );
+
+    const devItems = this.buildDeviationItems(visible);
+    if (devItems.length) {
+      this.drawDeviationChart("exDeviationChart", devItems);
+    }
+  }
+
+  drawTmLineChart(key, canvasId, labels, values, color) {
+    const canvas = this.container.querySelector(`#${canvasId}`);
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+
+    this.charts[key] = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels,
+        datasets: [{
+          data: values,
+          borderColor: color,
+          backgroundColor: color,
+          borderWidth: 2.5,
+          pointRadius: values.length > 12 ? 2.5 : 3.5,
+          pointBackgroundColor: color,
+          tension: 0.25,
+          spanGaps: true
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: "#2c2c2e",
+            titleColor: "#8e8e93",
+            bodyColor: "#ffffff",
+            bodyFont: { weight: "700", size: 12 },
+            displayColors: false,
+            callbacks: {
+              label: c => (c.parsed.y !== null ? `${c.parsed.y} lbs TM` : "No data")
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            border: { color: "#3a3a3c" },
+            ticks: {
+              color: "#8e8e93",
+              font: { size: 9.5, weight: "600" },
+              maxRotation: 0,
+              autoSkip: true,
+              maxTicksLimit: 5
+            }
+          },
+          y: {
+            position: "right",
+            beginAtZero: false,
+            border: { display: false },
+            grid: { color: "#2c2c2e", lineWidth: 1 },
+            ticks: {
+              color: "#8e8e93",
+              font: { size: 10, weight: "500" },
+              maxTicksLimit: 4
+            }
+          }
+        }
+      }
+    });
+  }
+
+  drawDeviationChart(canvasId, devItems) {
+    const canvas = this.container.querySelector(`#${canvasId}`);
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+
+    const labels = devItems.map(d => d.label);
+    const barValues = devItems.map(d => d.deviation);
+    const barColors = devItems.map(d => {
+      if (d.deviation <= 0) return "#30d158";
+      if (d.deviation <= 4) return "#ff9f0a";
+      return "#ff375f";
+    });
+    // Green dot marker on the 0 baseline for exact on-time cycles
+    const onTimeMarkers = devItems.map(d => (d.deviation === 0 ? 0 : null));
+
+    const maxAbs = Math.max(3, ...barValues.map(v => Math.abs(v)));
+    const suggestedPad = Math.ceil(maxAbs * 1.15);
+
+    this.charts.deviation = new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels,
+        datasets: [
+          {
+            type: "bar",
+            data: barValues,
+            backgroundColor: barColors,
+            borderRadius: 4,
+            barPercentage: devItems.length > 10 ? 0.72 : 0.58,
+            categoryPercentage: 0.85
+          },
+          {
+            type: "line",
+            data: onTimeMarkers,
+            showLine: false,
+            pointRadius: 4.5,
+            pointHoverRadius: 6,
+            pointBackgroundColor: "#30d158",
+            pointBorderColor: "#000000",
+            pointBorderWidth: 1.5
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: "#2c2c2e",
+            titleColor: "#8e8e93",
+            bodyColor: "#ffffff",
+            bodyFont: { weight: "700", size: 12 },
+            displayColors: false,
+            filter: item => item.datasetIndex === 0,
+            callbacks: {
+              label: c => {
+                const d = devItems[c.dataIndex];
+                if (!d) return "";
+                const devStr = d.deviation === 0
+                  ? "On time (0d)"
+                  : `${d.deviation > 0 ? "+" : ""}${d.deviation}d`;
+                return `${devStr} · ${d.actualDays}d / ${d.targetDays}d target`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            border: { color: "#3a3a3c" },
+            ticks: {
+              color: "#8e8e93",
+              font: { size: 9.5, weight: "600" },
+              maxRotation: 0,
+              autoSkip: true,
+              maxTicksLimit: 5
+            }
+          },
+          y: {
+            position: "right",
+            suggestedMin: -Math.min(3, suggestedPad),
+            suggestedMax: suggestedPad,
+            border: { display: false },
+            grid: {
+              color: c => (c.tick && c.tick.value === 0 ? "#8e8e93" : "#2c2c2e"),
+              lineWidth: c => (c.tick && c.tick.value === 0 ? 1.5 : 1)
+            },
+            ticks: {
+              color: "#8e8e93",
+              font: { size: 10, weight: "500" },
+              maxTicksLimit: 4,
+              callback: v => (v > 0 ? `+${v}d` : `${v}d`)
+            }
+          }
+        }
+      }
     });
   }
 }

@@ -285,44 +285,56 @@ export class ApiClient {
     }
 
     if (moduleName === "exercise") {
-      return [
-        {
-          day: 1,
-          title: "Squat",
-          tm: 225,
-          bw: null,
-          mainLift: "Back Squat",
-          assistance: [
-            { name: "Leg Extensions", weight: "90", setsReps: "3×10" },
-            { name: "Leg Curls", weight: "80", setsReps: "3×10" },
-            { name: "Calf Raises", weight: "100", setsReps: "3×15" }
-          ]
-        },
-        {
-          day: 2,
-          title: "Bench",
-          tm: 185,
-          bw: null,
-          mainLift: "Bench Press",
-          assistance: [
-            { name: "Dumbbell Rows", weight: "50", setsReps: "3×10" },
-            { name: "Lateral Raises", weight: "15", setsReps: "3×12" },
-            { name: "Tricep Pushdowns", weight: "45", setsReps: "3×12" }
-          ]
-        },
-        {
-          day: 3,
-          title: "Deadlift",
-          tm: 275,
-          bw: null,
-          mainLift: "Deadlift",
-          assistance: [
-            { name: "Lat Pulldowns", weight: "100", setsReps: "3×10" },
-            { name: "Back Extensions", weight: "BW", setsReps: "3×12" },
-            { name: "Hanging Leg Raises", weight: "BW", setsReps: "3×12" }
-          ]
-        }
-      ];
+      return {
+        days: [
+          {
+            day: 1,
+            title: "Squat",
+            tm: 225,
+            bw: null,
+            mainLift: "Back Squat",
+            assistance: [
+              { name: "Leg Extensions", weight: "90", setsReps: "3×10" },
+              { name: "Leg Curls", weight: "80", setsReps: "3×10" },
+              { name: "Calf Raises", weight: "100", setsReps: "3×15" }
+            ]
+          },
+          {
+            day: 2,
+            title: "Bench",
+            tm: 185,
+            bw: null,
+            mainLift: "Bench Press",
+            assistance: [
+              { name: "Dumbbell Rows", weight: "50", setsReps: "3×10" },
+              { name: "Lateral Raises", weight: "15", setsReps: "3×12" },
+              { name: "Tricep Pushdowns", weight: "45", setsReps: "3×12" }
+            ]
+          },
+          {
+            day: 3,
+            title: "Deadlift",
+            tm: 275,
+            bw: null,
+            mainLift: "Deadlift",
+            assistance: [
+              { name: "Lat Pulldowns", weight: "100", setsReps: "3×10" },
+              { name: "Back Extensions", weight: "BW", setsReps: "3×12" },
+              { name: "Hanging Leg Raises", weight: "BW", setsReps: "3×12" }
+            ]
+          }
+        ],
+        cycles: [
+          { date: "2026-06-01", pullUpsTM: 195, dipsTM: 205, targetDays: 21 },
+          { date: "2026-06-22", pullUpsTM: 200, dipsTM: 210, targetDays: 21 },
+          { date: "2026-07-17", pullUpsTM: 205, dipsTM: 215, targetDays: 21 },
+          { date: "2026-08-14", pullUpsTM: 210, dipsTM: 220, targetDays: 28 },
+          { date: "2026-09-05", pullUpsTM: 215, dipsTM: 225, targetDays: 21 },
+          { date: "2026-09-29", pullUpsTM: 220, dipsTM: 230, targetDays: 21 },
+          { date: "2026-10-20", pullUpsTM: 225, dipsTM: 235, targetDays: 21 },
+          { date: "2026-11-18", pullUpsTM: 230, dipsTM: 240, targetDays: 21 }
+        ]
+      };
     }
 
     if (moduleName === "stocks") {
