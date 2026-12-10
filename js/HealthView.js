@@ -76,9 +76,10 @@ export class HealthView {
               <button data-scale="M" class="scale-tab">M</button>
               <button data-scale="6M" class="scale-tab">6M</button>
               <button data-scale="Y" class="scale-tab">Y</button>
+              ${c.key === "weight" ? `<button data-scale="ALL" class="scale-tab">All</button>` : ""}
             </div>
             <div class="inline-nav">
-              <button data-shift="-1" class="icon-nav-btn" aria-label="Previous period">
+              <button data-shift="-1" class="icon-nav-btn prev-period-btn" aria-label="Previous period">
                 <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
                 </svg>
@@ -147,7 +148,7 @@ export class HealthView {
   }
 
   shiftCardPeriod(metric, delta) {
-    if (!this.cardState[metric]) return;
+    if (!this.cardState[metric] || this.cardState[metric].scale === "ALL") return;
     this.cardState[metric].offset = Math.min(0, this.cardState[metric].offset + delta);
     this.renderCard(metric);
   }
@@ -163,7 +164,10 @@ export class HealthView {
     const cardEl = this.container.querySelector(`[data-metric="${metric}"]`);
     if (!cardEl) return;
 
-    cardEl.querySelector(".next-period-btn").disabled = offset === 0;
+    const isAllTime = scale === "ALL";
+    const prevBtn = cardEl.querySelector(".prev-period-btn");
+    if (prevBtn) prevBtn.disabled = isAllTime;
+    cardEl.querySelector(".next-period-btn").disabled = isAllTime || offset === 0;
 
     const meta = {
       steps: { field: "steps", canvas: "stepsChartCanvas", type: "bar", color: "#ff9f0a", unit: "steps" },
@@ -196,7 +200,9 @@ export class HealthView {
       }
     }
 
-    this.drawChart(metric, meta.canvas, meta.type, series.labels, series.values, meta.color, meta.unit);
+    this.drawChart(metric, meta.canvas, meta.type, series.labels, series.values, meta.color, meta.unit, {
+      isAllTime
+    });
   }
 
   buildMetricSeries(field, scale, offset) {
@@ -414,6 +420,78 @@ export class HealthView {
       };
     }
 
+    if (scale === "ALL") {
+      // Group all valid weight entries by calendar month (YYYY-MM) for a smooth all-time curve
+      const byMonth = new Map();
+      this.records.forEach(r => {
+        if (r.weight !== null && r.weight !== undefined && !isNaN(r.weight)) {
+          const ym = r.date.slice(0, 7);
+          if (!byMonth.has(ym)) byMonth.set(ym, []);
+          byMonth.get(ym).push(r.weight);
+        }
+      });
+
+      const monthKeys = Array.from(byMonth.keys()).sort();
+      if (!monthKeys.length) {
+        return {
+          qualifier: "ALL-TIME AVG",
+          headlineValue: "--",
+          deltaText: "",
+          deltaClass: "",
+          dateRangeLabel: "All Time",
+          labels: [],
+          values: []
+        };
+      }
+
+      const [startY, startM] = monthKeys[0].split("-").map(Number);
+      const [endY, endM] = monthKeys[monthKeys.length - 1].split("-").map(Number);
+
+      const labels = [];
+      const values = [];
+      const validMonthlyAvgs = [];
+
+      let y = startY;
+      let m = startM;
+      while (y < endY || (y === endY && m <= endM)) {
+        const ym = `${y}-${String(m).padStart(2, "0")}`;
+        const d = new Date(y, m - 1, 1);
+        labels.push(d.toLocaleDateString("en-US", { month: "short", year: "numeric" }));
+
+        const bucket = byMonth.get(ym);
+        if (bucket && bucket.length) {
+          const mAvg = Number((bucket.reduce((a, b) => a + b, 0) / bucket.length).toFixed(1));
+          values.push(mAvg);
+          validMonthlyAvgs.push(mAvg);
+        } else {
+          values.push(null);
+        }
+
+        m += 1;
+        if (m > 12) {
+          m = 1;
+          y += 1;
+        }
+      }
+
+      const avg = validMonthlyAvgs.length
+        ? (validMonthlyAvgs.reduce((a, b) => a + b, 0) / validMonthlyAvgs.length).toFixed(1)
+        : "--";
+      const delta = calcDelta(validMonthlyAvgs);
+
+      const fmtMonthYear = (yr, mo) =>
+        new Date(yr, mo - 1, 1).toLocaleDateString("en-US", { month: "short", year: "2-digit" });
+
+      return {
+        qualifier: "ALL-TIME AVG",
+        headlineValue: avg,
+        ...delta,
+        dateRangeLabel: `${fmtMonthYear(startY, startM)} – ${fmtMonthYear(endY, endM)}`,
+        labels,
+        values
+      };
+    }
+
     // Calendar Year view ("Y"): fixed 12 slots Jan..Dec
     const targetYear = latestDate.getFullYear() + offset;
     const yearStr = String(targetYear);
@@ -449,7 +527,7 @@ export class HealthView {
     };
   }
 
-  drawChart(key, canvasId, type, labels, values, color, unit) {
+  drawChart(key, canvasId, type, labels, values, color, unit, opts = {}) {
     const canvas = this.container.querySelector(`#${canvasId}`);
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -459,6 +537,30 @@ export class HealthView {
     }
 
     const isLine = type === "line";
+    const isAllTime = Boolean(opts.isAllTime);
+
+    // Build clean X-axis tick formatter for All-Time monthly curves
+    let xTickCallback;
+    if (isAllTime && labels.length) {
+      const years = new Set(labels.map(l => String(l).slice(-4)));
+      const yearStep = years.size > 7 ? 2 : 1;
+      const firstYear = Number(String(labels[0]).slice(-4));
+      xTickCallback = (val, idx) => {
+        const lbl = labels[idx] || "";
+        if (labels.length <= 18) {
+          return idx % 3 === 0 ? lbl.replace(" 20", " '") : "";
+        }
+        const [mon, yrStr] = lbl.split(" ");
+        const yr = Number(yrStr);
+        if (mon === "Jan" && ((yr - firstYear) % yearStep === 0)) {
+          return `'${yrStr.slice(-2)}`;
+        }
+        if (idx === 0 && ["Jan", "Feb", "Mar", "Apr", "May", "Jun"].includes(mon)) {
+          return `'${yrStr.slice(-2)}`;
+        }
+        return "";
+      };
+    }
 
     this.charts[key] = new Chart(ctx, {
       type,
@@ -469,9 +571,10 @@ export class HealthView {
           backgroundColor: color,
           borderColor: color,
           borderWidth: isLine ? 2.5 : 0,
-          pointRadius: isLine ? (values.length > 15 ? 2 : 3.5) : 0,
+          pointRadius: isLine ? (isAllTime ? 0 : (values.length > 15 ? 2 : 3.5)) : 0,
+          pointHitRadius: isAllTime ? 8 : 4,
           pointBackgroundColor: color,
-          tension: 0.3,
+          tension: isAllTime ? 0.35 : 0.3,
           spanGaps: true,
           borderRadius: isLine ? 0 : { topLeft: 4, topRight: 4, bottomLeft: 0, bottomRight: 0 },
           borderSkipped: false,
@@ -504,7 +607,8 @@ export class HealthView {
               color: "#8e8e93",
               font: { size: 10, weight: "600" },
               maxRotation: 0,
-              autoSkip: false
+              autoSkip: false,
+              ...(xTickCallback ? { callback: xTickCallback } : {})
             }
           },
           y: {
