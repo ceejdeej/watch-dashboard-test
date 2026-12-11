@@ -191,7 +191,7 @@ class DashboardApp {
           <span class="tile-meta">${monthLabel}</span>
         </div>
         <div class="tile-hero-wrap">
-          <div class="tile-hero-num">${stepsVal}<span class="tile-hero-unit"> steps/d</span></div>
+          <div class="tile-hero-num">${stepsVal}<span class="tile-hero-unit"> steps / day</span></div>
         </div>
         ${weightHtml}
       `;
