@@ -14,7 +14,7 @@ Landing Hub: Top Exercise 5/3/1 cycle banner, middle twin Health (latest logged 
 
 Modules:
 
-Health (Body | Mind): Body has a 3-metric current-month switcher (STEPS | ENERGY | ACTIVE) driving 1 Activity chart + dedicated Weight chart; Mind tracks daily Screen Time + unified Reading (Books | Time) chart with cumulative Books Completed.
+Health (Body | Mind): Body has a 3-metric current-month switcher (STEPS | ENERGY | ACTIVE) driving 1 Activity chart + dedicated Weight chart; Mind tracks daily Screen Time + unified Reading (Time | Books, Time default) chart with cumulative Books Completed.
 
 Exercise (Workout | Progress): Read-only 5/3/1 calculator (90% TM, BW offset for Pull-Ups/Dips, collapsible warm-ups, compact assistance) & Progress (Pull-Ups/Dips TM switcher, Last 10 | All, Cycle Deviation).
 

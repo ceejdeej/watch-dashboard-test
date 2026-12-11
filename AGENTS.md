@@ -14,7 +14,7 @@ Zero build step—pure static HTML, CSS, and native ES Modules (type="module"). 
   js/
     app.js              # DashboardApp controller: routing, per-module cache + 2m live-sync TTL, Hub & Social renderers, header/sync UI
     ApiClient.js        # Apps Script GET client, localStorage cache, preview fallbacks, direct NFL scoreboard fallback
-    HealthView.js       # Body (3-metric switcher STEPS/ENERGY/ACTIVE + Weight) & Mind (Screen Time + unified Reading Books/Time)
+    HealthView.js       # Body (3-metric switcher STEPS/ENERGY/ACTIVE + Weight) & Mind (Screen Time + unified Reading Time/Books)
     ExerciseView.js     # 5/3/1 Workout calculator (collapsible warm-ups, compact assistance) & Progress (TM switcher, Last 10/All, Cycle Deviation)
     StocksView.js       # Portfolio hero (discreet eye-slash privacy lock, auto-relock on leave) & inline Holdings | Watchlist card
     FantasyView.js      # ESPN Fantasy Football (Hero matchup + win prob, Matchup/League/Scores/Standings tabs; inside Social)
@@ -103,7 +103,7 @@ Landing Hub (#hubView): Asymmetric Bento layout in Style B (module-tinted froste
 Module Conventions:
 - Health (Body | Mind): Keep compact 2-card layouts per sub-tab, right-stacked controls (‹ Date Range › over W/M/Y or W/M/Y/All or Y/All), full calendar periods plotted, floating tap tooltips (no permanent callout boxes), and inline dashed average lines on bar charts.
 - Exercise (Workout | Progress): Read-only gym reference (no rest timers or tap checkboxes), collapsible warm-up sets (collapsed by default), compact unified Assistance card, and Last 10 | All toggle on Progress.
-- Stocks: Discreet circular eye-slash privacy toggle via delegated listener on this.container (never tappable dot placeholders), inline Holdings | Watchlist pill toggle inside the list card, dollar balances hidden by default (valuesVisible = false) and auto-relocked on hide().
+- Stocks: Discreet circular eye-slash privacy toggle via delegated listener on this.container (never tappable dot placeholders), inline Holdings | Watchlist pill toggle inside the list card, tappable %/$ per-share change pills on both Holdings and Watchlist, dollar balances hidden by default (valuesVisible = false) and auto-relocked on hide().
 - Social Sub-Hub: Expandable Watermark Hero cards housing Discord, Fantasy, and future social/feed apps.
 
 OLED True-Black Palette & Ambient Tints:

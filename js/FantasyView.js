@@ -309,6 +309,7 @@ export class FantasyView {
     const renderTeamLine = (team, isLead) => {
       const hasProb = team.winProb !== null && team.winProb !== undefined;
       const isFav = hasProb && team.winProb >= 50;
+      const hasProj = team.projected !== null && team.projected !== undefined && Number(team.projected) > 0;
       return `
         <div class="ff-match-line">
           <div class="ff-match-team-col">
@@ -317,7 +318,10 @@ export class FantasyView {
           </div>
           <div class="ff-match-right">
             ${hasProb ? `<span class="ff-match-prob ${isFav ? "is-fav" : ""}">${team.winProb}%</span>` : ""}
-            <span class="ff-match-pts ${isLead ? "is-lead" : ""}">${this.fmtPts(team.score)}</span>
+            <div class="ff-match-score-col">
+              <span class="ff-match-pts ${isLead ? "is-lead" : ""}">${this.fmtPts(team.score)}</span>
+              ${hasProj ? `<span class="ff-match-proj">Proj ${this.fmtPts(team.projected)}</span>` : ""}
+            </div>
           </div>
         </div>
       `;

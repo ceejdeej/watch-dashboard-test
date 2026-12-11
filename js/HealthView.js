@@ -12,7 +12,7 @@ export class HealthView {
     this.reading = [];
     this.activeTab = "body";            // "body" | "mind"
     this.activeActivity = "steps";      // "steps" | "energy" | "exercise"
-    this.readingMode = "books";         // "books" | "time"
+    this.readingMode = "time";          // "time" | "books"
     this.cardState = {
       activity: { scale: "W", offset: 0 },
       weight: { scale: "W", offset: 0 },
@@ -285,25 +285,25 @@ export class HealthView {
           </div>
         </div>
 
-        <!-- Unified Reading Card (Books | Time) -->
+        <!-- Unified Reading Card (Time | Books) -->
         <div class="metric-card swipeable-card" data-metric="reading">
           <div class="card-top" style="margin-bottom: 6px;">
             <div class="hlth-title-row">
-              <div id="readingTitle" class="card-title" style="color: var(--green);">Reading</div>
+              <div id="readingTitle" class="card-title" style="color: var(--purple);">Reading</div>
               <span id="readingBadge" class="delta-pill hidden"></span>
             </div>
             <div class="hlth-mini-toggle" role="tablist" aria-label="Reading Metric">
-              <button type="button" data-reading-mode="books" class="hlth-mini-btn active-books">Books</button>
-              <button type="button" data-reading-mode="time" class="hlth-mini-btn">Time</button>
+              <button type="button" data-reading-mode="time" class="hlth-mini-btn active-time">Time</button>
+              <button type="button" data-reading-mode="books" class="hlth-mini-btn">Books</button>
             </div>
           </div>
 
           <div class="hlth-card-head">
             <div class="hlth-head-left">
-              <div id="readingQualifier" class="qualifier">YEAR TOTAL</div>
+              <div id="readingQualifier" class="qualifier">MONTHLY AVERAGE</div>
               <div class="primary-row">
                 <span id="readingPrimaryValue" class="primary-val">--</span>
-                <span id="readingPrimaryUnit" class="primary-unit">books</span>
+                <span id="readingPrimaryUnit" class="primary-unit"></span>
               </div>
             </div>
             <div class="hlth-head-right">

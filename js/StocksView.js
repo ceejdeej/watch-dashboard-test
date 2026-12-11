@@ -13,6 +13,7 @@ export class StocksView {
     this.holdings = [];
     this.watchlist = [];
     this.listMode = "holdings"; // "holdings" | "watchlist"
+    this.changeDisplayMode = "pct"; // "pct" | "dollar" (per-share)
     this.valuesVisible = false; // Hidden by default; auto-relocks on leave
 
     // Curated high-contrast palette for ticker accent bars & allocation segments
@@ -58,6 +59,15 @@ export class StocksView {
         e.preventDefault();
         e.stopPropagation();
         this.valuesVisible = !this.valuesVisible;
+        this.render();
+        return;
+      }
+
+      const chgBtn = e.target.closest("[data-toggle-change-mode]");
+      if (chgBtn && this.container.contains(chgBtn)) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.changeDisplayMode = this.changeDisplayMode === "pct" ? "dollar" : "pct";
         this.render();
         return;
       }
@@ -204,6 +214,21 @@ export class StocksView {
     return `${sign}${num.toFixed(2)}%`;
   }
 
+  getShareDayChange(price, changePct) {
+    const p = Number(price);
+    const pct = Number(changePct);
+    if (isNaN(p) || isNaN(pct) || pct === -100) return 0;
+    const prev = p / (1 + pct / 100);
+    return p - prev;
+  }
+
+  formatShareChangePill(price, changePct) {
+    if (this.changeDisplayMode === "dollar") {
+      return this.formatSignedMoney(this.getShareDayChange(price, changePct));
+    }
+    return this.formatSignedPct(changePct);
+  }
+
   render() {
     if (!this.overview && !this.holdings.length && !this.watchlist.length) {
       this.container.innerHTML = `
@@ -321,9 +346,14 @@ export class StocksView {
               <div class="stk-row-right">
                 <div class="stk-val-txt">$${this.formatMoney(h.price)}</div>
                 ${hasChg ? `
-                  <span class="stk-chg-pill ${up ? "pos" : "neg"}">
-                    ${this.formatSignedPct(h.changePct)}
-                  </span>
+                  <button
+                    type="button"
+                    data-toggle-change-mode
+                    class="stk-chg-pill stk-toggle-pill ${up ? "pos" : "neg"}"
+                    aria-label="Toggle percent or dollar per-share change"
+                  >
+                    ${this.formatShareChangePill(h.price, h.changePct)}
+                  </button>
                 ` : ""}
               </div>
             </div>
@@ -346,9 +376,14 @@ export class StocksView {
               <div class="stk-row-right">
                 <div class="stk-val-txt">$${this.formatMoney(w.price)}</div>
                 ${hasChg ? `
-                  <span class="stk-chg-pill ${up ? "pos" : "neg"}">
-                    ${this.formatSignedPct(w.changePct)}
-                  </span>
+                  <button
+                    type="button"
+                    data-toggle-change-mode
+                    class="stk-chg-pill stk-toggle-pill ${up ? "pos" : "neg"}"
+                    aria-label="Toggle percent or dollar per-share change"
+                  >
+                    ${this.formatShareChangePill(w.price, w.changePct)}
+                  </button>
                 ` : ""}
               </div>
             </div>

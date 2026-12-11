@@ -1761,6 +1761,13 @@ white-space: nowrap;
 
 .stk-toggle-pill {
 cursor: pointer;
+touch-action: manipulation;
+transition: transform 0.1s ease, filter 0.1s ease;
+}
+
+.stk-toggle-pill:active {
+transform: scale(0.94);
+filter: brightness(1.15);
 }
 
 .stk-chg-pill.pos {
@@ -2229,18 +2236,34 @@ background: rgba(48, 209, 88, 0.16);
 color: var(--green);
 }
 
+.ff-match-score-col {
+display: flex;
+flex-direction: column;
+align-items: flex-end;
+line-height: 1.1;
+min-width: 50px;
+}
+
 .ff-match-pts {
-font-size: 16px;
+font-size: 15.5px;
 font-weight: 700;
 color: #c7c7cc;
 font-variant-numeric: tabular-nums;
-min-width: 42px;
 text-align: right;
 }
 
 .ff-match-pts.is-lead {
 color: var(--text);
 font-weight: 800;
+}
+
+.ff-match-proj {
+font-size: 10px;
+font-weight: 600;
+color: var(--muted);
+font-variant-numeric: tabular-nums;
+white-space: nowrap;
+margin-top: 2px;
 }
 
 /* Standings */
