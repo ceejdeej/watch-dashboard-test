@@ -368,7 +368,8 @@ display: flex;
 align-items: center;
 justify-content: space-between;
 gap: 4px;
-padding-top: 6px;
+padding-top: 8px;
+margin-top: 2px;
 border-top: 1px solid rgba(255, 255, 255, 0.10);
 position: relative;
 z-index: 1;
@@ -376,25 +377,25 @@ font-variant-numeric: tabular-nums;
 }
 
 .tile-wt-val {
-font-size: 11px;
+font-size: 14px;
 font-weight: 800;
-color: rgba(255, 255, 255, 0.92);
+color: rgba(255, 255, 255, 0.94);
 white-space: nowrap;
 }
 
 .tile-wt-unit {
-font-size: 9.5px;
+font-size: 10px;
 font-weight: 600;
 color: var(--muted);
 }
 
 .tile-wt-right {
 text-align: right;
-line-height: 1.05;
+line-height: 1.08;
 }
 
 .tile-wt-delta {
-font-size: 10.5px;
+font-size: 12.5px;
 font-weight: 800;
 }
 
@@ -403,7 +404,7 @@ font-weight: 800;
 .tile-wt-delta.is-neutral { color: var(--muted); }
 
 .tile-wt-period {
-font-size: 8.5px;
+font-size: 9.5px;
 font-weight: 600;
 color: var(--muted);
 margin-top: 2px;

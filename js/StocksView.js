@@ -201,17 +201,19 @@ export class StocksView {
         </div>
 
         <div class="summary-block" style="margin-bottom: 0;">
-          <div class="primary-row">
-            <button
-              type="button"
-              class="stk-val-trigger"
-              data-toggle-visibility
-              aria-label="${isHidden ? "Tap to show portfolio total" : "Tap to hide portfolio total"}"
-            >
-              <span class="stk-hero-val">${isHidden ? "••••••" : `$${this.formatMoney(totalVal)}`}</span>
-            </button>
-          </div>
-          <div class="stk-day-row">
+          ${!isHidden ? `
+            <div class="primary-row">
+              <button
+                type="button"
+                class="stk-val-trigger"
+                data-toggle-visibility
+                aria-label="Tap to hide portfolio total"
+              >
+                <span class="stk-hero-val">$${this.formatMoney(totalVal)}</span>
+              </button>
+            </div>
+          ` : ""}
+          <div class="stk-day-row" ${isHidden ? `style="margin-top: 2px;"` : ""}>
             <span class="delta-pill stk-hero-delta ${isUp ? "delta-good" : "delta-warn"}">
               ${isHidden
                 ? this.formatSignedPct(dayPct)
