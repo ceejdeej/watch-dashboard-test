@@ -11,6 +11,8 @@ export class ExerciseView {
     this.cycles = [];
     this.activeTab = "workout"; // "workout" | "progress"
     this.progressRange = "10";  // "10" | "all"
+    this.activeProgressLift = "pullUps"; // "pullUps" | "dips"
+    this.showWarmups = false;
     this.charts = {};
     this.storageKey = "cmd_hub_exercise_selection_v1";
 
@@ -276,6 +278,30 @@ export class ExerciseView {
       };
     });
 
+    const warmupSets = computedSets.filter(s => s.tag === "warmup");
+    const workSets = computedSets.filter(s => s.tag !== "warmup");
+
+    const assistanceCardHtml = activeDay.assistance.length ? `
+      <!-- Compact Unified Assistance Card -->
+      <div class="metric-card">
+        <div class="card-top">
+          <div class="card-title" style="color: var(--blue);">Assistance</div>
+          <span class="period-badge">${activeDay.assistance.length} lift${activeDay.assistance.length === 1 ? "" : "s"}</span>
+        </div>
+        <div class="ex-assist-list">
+          ${activeDay.assistance.map(item => `
+            <div class="ex-assist-row">
+              <div class="ex-assist-left">
+                <div class="ex-assist-name">${item.name}</div>
+                <div class="ex-assist-sr">${item.setsReps || "--"}</div>
+              </div>
+              <span class="ex-assist-wt">${item.weight}</span>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    ` : "";
+
     return `
       <!-- Watch-Friendly Week & Lift Selector -->
       <div class="metric-card" style="margin-bottom: 10px;">
@@ -305,13 +331,31 @@ export class ExerciseView {
       </div>
 
       <!-- Main Lift Workout Card -->
-      <div class="metric-card" style="margin-bottom: 10px;">
+      <div class="metric-card" style="margin-bottom: ${activeDay.assistance.length ? "10px" : "0"};">
         <div class="ex-card-header">
           <div>
             <div class="ex-card-title">${activeDay.mainLift}</div>
             <div class="ex-card-sub">${scheme.label} · TM ${this.formatNum(effectiveTM)}${isBodyweightLift ? ` · BW ${this.formatNum(activeDay.bw)}` : ""}</div>
           </div>
         </div>
+
+        ${warmupSets.length ? `
+          <button type="button" data-toggle-warmups class="ex-warmup-toggle">
+            <span>Warm-up Sets (${warmupSets.length})</span>
+            <span>${this.showWarmups ? "▴" : "▾"}</span>
+          </button>
+          ${this.showWarmups ? `
+            <div class="ex-list" style="margin-bottom: 8px;">
+              ${warmupSets.map(row => `
+                <div class="ex-watch-row is-warmup">
+                  <span class="ex-num-big">${row.sets}</span>
+                  <span class="ex-num-big">${row.reps}</span>
+                  <span class="ex-wt-big ${row.isAssisted ? "is-assisted" : ""}">${row.displayWeight}</span>
+                </div>
+              `).join("")}
+            </div>
+          ` : ""}
+        ` : ""}
 
         <div class="ex-watch-head">
           <span class="ex-col-center">SETS</span>
@@ -320,12 +364,10 @@ export class ExerciseView {
         </div>
 
         <div class="ex-list">
-          ${computedSets.map(row => {
+          ${workSets.map(row => {
             const isAmrap = row.tag === "amrap";
-            const isWarmup = row.tag === "warmup";
-
             return `
-              <div class="ex-watch-row ${isWarmup ? "is-warmup" : ""} ${isAmrap ? "is-amrap" : ""}">
+              <div class="ex-watch-row ${isAmrap ? "is-amrap" : ""}">
                 <span class="ex-num-big">${row.sets}</span>
                 <span class="ex-num-big ${isAmrap ? "ex-amrap-reps" : ""}">${row.reps}</span>
                 <span class="ex-wt-big ${row.isAssisted ? "is-assisted" : ""}">${row.displayWeight}</span>
@@ -335,32 +377,7 @@ export class ExerciseView {
         </div>
       </div>
 
-      <!-- Individual Cards for Each Assistance Exercise (Same SETS | REPS | WEIGHT structure) -->
-      ${activeDay.assistance.map((item, idx) => {
-        const sr = this.parseSetsReps(item.setsReps);
-        const marginBottom = idx < activeDay.assistance.length - 1 ? "margin-bottom: 10px;" : "";
-        return `
-          <div class="metric-card" style="${marginBottom}">
-            <div class="ex-card-header">
-              <div class="ex-card-title" style="color: var(--blue);">${item.name}</div>
-            </div>
-
-            <div class="ex-watch-head">
-              <span class="ex-col-center">SETS</span>
-              <span class="ex-col-center">REPS</span>
-              <span class="ex-col-right">WEIGHT</span>
-            </div>
-
-            <div class="ex-list">
-              <div class="ex-watch-row">
-                <span class="ex-num-big">${sr.sets}</span>
-                <span class="ex-num-big">${sr.reps}</span>
-                <span class="ex-wt-big">${item.weight}</span>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join("")}
+      ${assistanceCardHtml}
     `;
   }
 
@@ -380,6 +397,14 @@ export class ExerciseView {
         this.render();
       });
     });
+
+    const warmBtn = this.container.querySelector("[data-toggle-warmups]");
+    if (warmBtn) {
+      warmBtn.addEventListener("click", () => {
+        this.showWarmups = !this.showWarmups;
+        this.render();
+      });
+    }
   }
 
   getVisibleCycles() {
@@ -450,11 +475,14 @@ export class ExerciseView {
 
     // Active (current) cycle status
     const latestCycle = this.cycles[this.cycles.length - 1];
-    const todayIso = new Date().toISOString().slice(0, 10);
+    const now = new Date();
+    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     const activeDayNum = Math.max(1, this.daysBetween(latestCycle.date, todayIso) + 1);
     const activeTarget = latestCycle.targetDays || 21;
-    const activeOver = activeDayNum > activeTarget;
-    const currentCyclePill = `<span class="delta-pill ${activeOver ? "delta-warn" : "delta-good"}">Day ${activeDayNum} / ${activeTarget}</span>`;
+    const overDays = activeDayNum - activeTarget;
+    const cyclePct = Math.min(100, Math.round((activeDayNum / activeTarget) * 100));
+    const cycleBarColor = overDays > 4 ? "var(--red)" : (overDays > 0 ? "var(--orange)" : "var(--green)");
+    const currentCyclePill = `<span class="delta-pill ${overDays > 0 ? "delta-warn" : "delta-good"}">Day ${activeDayNum} / ${activeTarget}</span>`;
 
     // Average deviation & cycle length across visible completed cycles
     let avgDevText = "--";
@@ -470,7 +498,27 @@ export class ExerciseView {
       ? `${this.formatShortDate(visible[0].date)} – ${this.formatShortDate(visible[visible.length - 1].date)}`
       : this.formatShortDate(visible[0].date);
 
-    const rangeToggleHtml = this.cycles.length > 10 ? `
+    const isPull = this.activeProgressLift === "pullUps";
+    const activeSummary = isPull ? pullSummary : dipsSummary;
+    const activeColor = isPull ? "var(--green)" : "var(--blue)";
+    const activeTitle = isPull ? "Pull-Ups TM" : "Dips TM";
+
+    return `
+      <!-- 2-Column TM Summary Switcher -->
+      <div class="metric-card ex-tm-switcher" role="tablist" aria-label="Training Max Lift">
+        <button type="button" data-prog-lift="pullUps" class="hlth-sum-btn ${isPull ? "active" : ""}" style="--sum-accent: var(--green);">
+          <span class="hlth-sum-lbl">PULL-UPS</span>
+          <span class="hlth-sum-val">${pullSummary.latest}${pullSummary.latest !== "--" ? " lb" : ""}</span>
+          <span class="hlth-sum-bar"></span>
+        </button>
+        <button type="button" data-prog-lift="dips" class="hlth-sum-btn ${!isPull ? "active" : ""}" style="--sum-accent: var(--blue);">
+          <span class="hlth-sum-lbl">DIPS</span>
+          <span class="hlth-sum-val">${dipsSummary.latest}${dipsSummary.latest !== "--" ? " lb" : ""}</span>
+          <span class="hlth-sum-bar"></span>
+        </button>
+      </div>
+
+      <!-- Last 10 | All Range Toolbar -->
       <div class="ex-prog-toolbar">
         <span class="ex-selector-label">SHOWING ${visible.length} OF ${this.cycles.length} CYCLES</span>
         <div class="segmented" role="tablist" aria-label="Cycle Range">
@@ -478,46 +526,25 @@ export class ExerciseView {
           <button data-prog-range="all" class="scale-tab ${this.progressRange === "all" ? "active" : ""}">All</button>
         </div>
       </div>
-    ` : "";
 
-    return `
-      ${rangeToggleHtml}
-
-      <!-- Pull-Ups TM Card -->
+      <!-- Unified Training Max Card -->
       <div class="metric-card" style="margin-bottom: 10px;">
         <div class="card-top">
-          <div class="card-title" style="color: var(--green);">Pull-Ups TM</div>
+          <div class="hlth-title-row">
+            <div class="card-title" style="color: ${activeColor};">${activeTitle}</div>
+            ${activeSummary.deltaText ? `<span class="delta-pill ${activeSummary.deltaClass}">${activeSummary.deltaText}</span>` : ""}
+          </div>
           <span class="period-badge">${rangeLabel}</span>
         </div>
         <div class="summary-block" style="margin-bottom: 8px;">
           <div class="qualifier">CURRENT TRAINING MAX</div>
           <div class="primary-row">
-            <span class="primary-val">${pullSummary.latest}</span>
+            <span class="primary-val">${activeSummary.latest}</span>
             <span class="primary-unit">lbs</span>
-            ${pullSummary.deltaText ? `<span class="delta-pill ${pullSummary.deltaClass}">${pullSummary.deltaText}</span>` : ""}
           </div>
         </div>
         <div class="chart-wrap">
-          <canvas id="exPullUpsChart"></canvas>
-        </div>
-      </div>
-
-      <!-- Dips TM Card -->
-      <div class="metric-card" style="margin-bottom: 10px;">
-        <div class="card-top">
-          <div class="card-title" style="color: var(--blue);">Dips TM</div>
-          <span class="period-badge">${rangeLabel}</span>
-        </div>
-        <div class="summary-block" style="margin-bottom: 8px;">
-          <div class="qualifier">CURRENT TRAINING MAX</div>
-          <div class="primary-row">
-            <span class="primary-val">${dipsSummary.latest}</span>
-            <span class="primary-unit">lbs</span>
-            ${dipsSummary.deltaText ? `<span class="delta-pill ${dipsSummary.deltaClass}">${dipsSummary.deltaText}</span>` : ""}
-          </div>
-        </div>
-        <div class="chart-wrap">
-          <canvas id="exDipsChart"></canvas>
+          <canvas id="exTmChart"></canvas>
         </div>
       </div>
 
@@ -526,6 +553,9 @@ export class ExerciseView {
         <div class="card-top">
           <div class="card-title" style="color: var(--orange);">Cycle Deviation</div>
           ${currentCyclePill}
+        </div>
+        <div class="ex-cycle-prog-track">
+          <div class="ex-cycle-prog-fill" style="width: ${cyclePct}%; background: ${cycleBarColor};"></div>
         </div>
         <div class="summary-block" style="margin-bottom: 8px;">
           <div class="qualifier">AVG VS TARGET</div>
@@ -545,6 +575,13 @@ export class ExerciseView {
   }
 
   bindProgressEvents() {
+    this.container.querySelectorAll("[data-prog-lift]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        this.activeProgressLift = btn.dataset.progLift;
+        this.render();
+      });
+    });
+
     this.container.querySelectorAll("[data-prog-range]").forEach(btn => {
       btn.addEventListener("click", () => {
         this.progressRange = btn.dataset.progRange;
@@ -558,21 +595,14 @@ export class ExerciseView {
 
     const visible = this.getVisibleCycles();
     const labels = visible.map(c => this.formatShortDate(c.date));
+    const isPull = this.activeProgressLift === "pullUps";
 
     this.drawTmLineChart(
-      "pullUps",
-      "exPullUpsChart",
+      "tm",
+      "exTmChart",
       labels,
-      visible.map(c => c.pullUpsTM),
-      "#30d158"
-    );
-
-    this.drawTmLineChart(
-      "dips",
-      "exDipsChart",
-      labels,
-      visible.map(c => c.dipsTM),
-      "#0a84ff"
+      visible.map(c => (isPull ? c.pullUpsTM : c.dipsTM)),
+      isPull ? "#30d158" : "#0a84ff"
     );
 
     const devItems = this.buildDeviationItems(visible);
@@ -586,6 +616,17 @@ export class ExerciseView {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
 
+    const clean = color.replace("#", "");
+    const r = parseInt(clean.slice(0, 2), 16) || 48;
+    const g = parseInt(clean.slice(2, 4), 16) || 209;
+    const b = parseInt(clean.slice(4, 6), 16) || 88;
+    const grad = ctx.createLinearGradient(0, 0, 0, canvas.clientHeight || 128);
+    grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.28)`);
+    grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0.02)`);
+
+    const lastNonNull = values.reduce((acc, v, i) => (v !== null && v !== undefined ? i : acc), -1);
+    const baseR = values.length > 12 ? 2.5 : 3;
+
     this.charts[key] = new Chart(ctx, {
       type: "line",
       data: {
@@ -593,10 +634,14 @@ export class ExerciseView {
         datasets: [{
           data: values,
           borderColor: color,
-          backgroundColor: color,
+          backgroundColor: grad,
+          fill: true,
           borderWidth: 2.5,
-          pointRadius: values.length > 12 ? 2.5 : 3.5,
-          pointBackgroundColor: color,
+          pointRadius: values.map((v, i) => (v === null || v === undefined ? 0 : (i === lastNonNull ? 4.2 : baseR))),
+          pointHitRadius: 10,
+          pointBackgroundColor: values.map((_, i) => (i === lastNonNull ? "#ffffff" : color)),
+          pointBorderColor: color,
+          pointBorderWidth: values.map((_, i) => (i === lastNonNull ? 2 : 0)),
           tension: 0.25,
           spanGaps: true
         }]
@@ -605,10 +650,13 @@ export class ExerciseView {
         responsive: true,
         maintainAspectRatio: false,
         animation: false,
+        interaction: { mode: "index", intersect: false },
         plugins: {
           legend: { display: false },
           tooltip: {
             backgroundColor: "#2c2c2e",
+            borderColor: "rgba(255, 255, 255, 0.12)",
+            borderWidth: 1,
             titleColor: "#8e8e93",
             bodyColor: "#ffffff",
             bodyFont: { weight: "700", size: 12 },

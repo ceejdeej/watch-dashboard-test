@@ -1079,6 +1079,92 @@ font-weight: 800;
 color: var(--orange);
 }
 
+.ex-warmup-toggle {
+appearance: none;
+width: 100%;
+display: flex;
+align-items: center;
+justify-content: space-between;
+padding: 7px 10px;
+margin-bottom: 8px;
+border-radius: 10px;
+border: 1px solid rgba(255, 255, 255, 0.08);
+background: rgba(255, 255, 255, 0.04);
+color: var(--muted);
+font-size: 11px;
+font-weight: 700;
+cursor: pointer;
+touch-action: manipulation;
+}
+
+.ex-assist-list {
+display: flex;
+flex-direction: column;
+gap: 6px;
+margin-top: 4px;
+}
+
+.ex-assist-row {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 8px;
+padding: 8px 10px;
+border-radius: 11px;
+background: var(--surface-2);
+font-variant-numeric: tabular-nums;
+}
+
+.ex-assist-left {
+min-width: 0;
+flex: 1;
+}
+
+.ex-assist-name {
+font-size: 13.5px;
+font-weight: 700;
+color: var(--text);
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+}
+
+.ex-assist-sr {
+font-size: 10.5px;
+font-weight: 600;
+color: var(--muted);
+margin-top: 1px;
+}
+
+.ex-assist-wt {
+font-size: 15px;
+font-weight: 800;
+color: var(--text);
+flex-shrink: 0;
+}
+
+.ex-tm-switcher {
+display: grid;
+grid-template-columns: repeat(2, 1fr);
+gap: 4px;
+padding: 7px 6px;
+margin-bottom: 10px;
+}
+
+.ex-cycle-prog-track {
+width: 100%;
+height: 6px;
+border-radius: 999px;
+background: rgba(255, 255, 255, 0.10);
+overflow: hidden;
+margin: 4px 0 9px;
+}
+
+.ex-cycle-prog-fill {
+height: 100%;
+border-radius: 999px;
+}
+
 /* =========================================================
 STOCKS VIEW (PORTFOLIO & WATCHLIST)
 ========================================================= */
