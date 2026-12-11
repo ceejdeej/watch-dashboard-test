@@ -61,6 +61,35 @@ export class StocksView {
     this.watchlist = Array.isArray(stocksData.watchlist) ? stocksData.watchlist : [];
   }
 
+  getHubTileData() {
+    if (!this.overview && !this.holdings.length && !this.watchlist.length) return null;
+    const dayPct = this.overview && typeof this.overview.dayPct === "number"
+      ? this.overview.dayPct
+      : null;
+
+    const seen = new Set();
+    const pool = [];
+    this.holdings.forEach(h => {
+      if (!h || !h.ticker || h.ticker === "CASH" || h.changePct === null || h.changePct === undefined) return;
+      seen.add(h.ticker);
+      pool.push({ ticker: h.ticker, changePct: Number(h.changePct) });
+    });
+
+    if (pool.length < 3) {
+      this.watchlist.forEach(w => {
+        if (!w || !w.ticker || seen.has(w.ticker) || w.changePct === null || w.changePct === undefined) return;
+        seen.add(w.ticker);
+        pool.push({ ticker: w.ticker, changePct: Number(w.changePct) });
+      });
+    }
+
+    pool.sort((a, b) => Math.abs(b.changePct) - Math.abs(a.changePct));
+    return {
+      dayPct,
+      movers: pool.slice(0, 3)
+    };
+  }
+
   show() {
     this.container.classList.remove("hidden");
     this.render();

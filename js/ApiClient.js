@@ -381,6 +381,22 @@ export class ApiClient {
       };
     }
 
+    if (moduleName === "fantasy") {
+      return {
+        leagueName: "Preview League",
+        week: 14,
+        myTeamId: 1,
+        myMatchup: {
+          me: { id: 1, name: "My Team", abbrev: "YOU", record: "9-4", score: 118.4, projected: 132.1, starters: [] },
+          opp: { id: 2, name: "Opponent", abbrev: "OPP", record: "7-6", score: 102.1, projected: 124.8, starters: [] },
+          winProb: 64
+        },
+        scoreboard: [],
+        nflGames: [],
+        standings: []
+      };
+    }
+
     if (moduleName === "discord") {
       return {
         configured: true,

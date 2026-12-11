@@ -24,6 +24,30 @@ export class DiscordView {
     return inVc > 0 ? `${online} online · ${inVc} in VC` : `${online} online`;
   }
 
+  getHubTileData() {
+    if (!this.data) return null;
+    if (this.data.configured === false) return { configured: false };
+    const presenceCount = Number(this.data.presenceCount) || 0;
+    const inVoiceCount = Number(this.data.inVoiceCount) || 0;
+    const voiceChannels = Array.isArray(this.data.voiceChannels) ? this.data.voiceChannels : [];
+    const onlineMembers = Array.isArray(this.data.onlineMembers) ? this.data.onlineMembers : [];
+
+    const vcNames = voiceChannels.flatMap(ch => (ch.members || []).map(m => m.username)).filter(Boolean);
+    let subText = this.data.serverName || "Discord";
+    if (vcNames.length) {
+      subText = vcNames.slice(0, 3).join(", ");
+    } else if (onlineMembers.length) {
+      subText = onlineMembers.slice(0, 2).map(m => m.username).join(", ");
+    }
+
+    return {
+      configured: true,
+      presenceCount,
+      inVoiceCount,
+      subText
+    };
+  }
+
   show() {
     this.container.classList.remove("hidden");
     this.render();

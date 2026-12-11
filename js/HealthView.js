@@ -56,6 +56,55 @@ export class HealthView {
     };
   }
 
+  getHubTileData() {
+    if (!this.records.length) return null;
+    const latestRec = this.records[this.records.length - 1];
+    const latestDate = this.parseLocalDate(latestRec.date);
+    const ymPrefix = latestRec.date.slice(0, 7);
+    const monthAbbrev = latestDate.toLocaleDateString("en-US", { month: "short" });
+
+    // Current calendar month's daily step average
+    const monthRecs = this.records.filter(r => r.date.startsWith(ymPrefix));
+    const avgSteps = monthRecs.length
+      ? Math.round(monthRecs.reduce((s, r) => s + (Number(r.steps) || 0), 0) / monthRecs.length)
+      : Math.round(Number(latestRec.steps) || 0);
+
+    // Latest weight + 30-day weight trend delta
+    const validWeights = this.records
+      .filter(r => r.weight !== null && r.weight !== undefined && !isNaN(Number(r.weight)))
+      .map(r => ({ date: this.parseLocalDate(r.date), weight: Number(r.weight) }));
+
+    let latestWeight = null;
+    let weightDeltaText = "";
+    let weightDeltaClass = "";
+
+    if (validWeights.length) {
+      const lastW = validWeights[validWeights.length - 1];
+      latestWeight = lastW.weight.toFixed(1);
+      const cutoffMs = lastW.date.getTime() - 30 * 86400000;
+      const inWindow = validWeights.filter(w => w.date.getTime() >= cutoffMs);
+      const baseW = inWindow.length >= 2 ? inWindow[0] : (validWeights.length >= 2 ? validWeights[0] : null);
+      if (baseW && baseW !== lastW) {
+        const diff = Number((lastW.weight - baseW.weight).toFixed(1));
+        if (diff === 0) {
+          weightDeltaText = "0.0 lb";
+          weightDeltaClass = "is-neutral";
+        } else {
+          weightDeltaText = `${diff > 0 ? "+" : ""}${diff.toFixed(1)} lb`;
+          weightDeltaClass = diff < 0 ? "is-good" : "is-warn";
+        }
+      }
+    }
+
+    return {
+      monthAbbrev,
+      avgSteps,
+      latestWeight,
+      weightDeltaText,
+      weightDeltaClass
+    };
+  }
+
   show() {
     this.container.classList.remove("hidden");
     if (!this.isMounted) {

@@ -17,6 +17,30 @@ export class FantasyView {
     this.data = fantasyData || null;
   }
 
+  getHubTileData() {
+    if (!this.data || !this.data.myMatchup || !this.data.myMatchup.me) return null;
+    const matchup = this.data.myMatchup;
+    const me = matchup.me;
+    const opp = matchup.opp || null;
+    const myScore = Number(me.score || 0);
+    const oppScore = opp ? Number(opp.score || 0) : 0;
+    const myProj = Number(me.projected > 0 ? me.projected : myScore);
+    const oppProj = opp ? Number(opp.projected > 0 ? opp.projected : oppScore) : 0;
+    const winProb = opp && matchup.winProb !== null && matchup.winProb !== undefined
+      ? Math.round(Number(matchup.winProb))
+      : 50;
+
+    return {
+      week: this.data.week || "",
+      myScore,
+      oppScore,
+      myProj,
+      oppProj,
+      winProb,
+      hasOpp: Boolean(opp)
+    };
+  }
+
   show() {
     this.container.classList.remove("hidden");
     this.render();

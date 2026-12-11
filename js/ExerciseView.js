@@ -114,6 +114,43 @@ export class ExerciseView {
     return `5/3/1 · ${this.days.map(d => d.title).join(", ")}`;
   }
 
+  getHubTileData() {
+    if (!this.cycles.length) return null;
+    const latestCycle = this.cycles[this.cycles.length - 1];
+    const now = new Date();
+    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    const dayNum = Math.max(1, this.daysBetween(latestCycle.date, todayIso) + 1);
+    const targetDays = latestCycle.targetDays || 21;
+    const overDays = dayNum - targetDays;
+    const pct = Math.min(100, Math.round((dayNum / targetDays) * 100));
+
+    let state = "onpace";
+    let badgeText = "ON PACE";
+    if (overDays > 4) {
+      state = "late";
+      badgeText = `+${overDays}d`;
+    } else if (overDays > 0) {
+      state = "warn";
+      badgeText = `+${overDays}d`;
+    }
+
+    const devItems = this.buildDeviationItems(this.cycles);
+    let avgDevText = "5/3/1 cycle";
+    if (devItems.length) {
+      const avgDev = devItems.reduce((s, d) => s + d.deviation, 0) / devItems.length;
+      avgDevText = `Avg ${avgDev > 0 ? "+" : ""}${avgDev.toFixed(1)}d dev`;
+    }
+
+    return {
+      dayNum,
+      targetDays,
+      pct,
+      state,
+      badgeText,
+      avgDevText
+    };
+  }
+
   show() {
     this.container.classList.remove("hidden");
     this.render();
