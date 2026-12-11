@@ -29,7 +29,7 @@ html,
 body {
 background-color: var(--bg);
 color: var(--text);
-font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
 -webkit-font-smoothing: antialiased;
 -webkit-text-size-adjust: 100%;
 text-size-adjust: 100%;
@@ -37,11 +37,36 @@ line-height: 1.3;
 min-height: 100vh;
 }
 
+body::before {
+content: "";
+position: fixed;
+top: 0;
+left: 0;
+right: 0;
+height: 150px;
+pointer-events: none;
+z-index: 0;
+background: radial-gradient(ellipse at 50% -20%, var(--route-tint, rgba(255, 159, 10, 0.10)), transparent 72%);
+}
+
+body[data-route="hub"] { --route-tint: rgba(255, 159, 10, 0.10); }
+body[data-route="health"] { --route-tint: rgba(255, 159, 10, 0.22); }
+body[data-route="exercise"] { --route-tint: rgba(48, 209, 88, 0.22); }
+body[data-route="stocks"] { --route-tint: rgba(191, 90, 242, 0.22); }
+body[data-route="fantasy"] { --route-tint: rgba(10, 132, 255, 0.22); }
+
+body[data-route="health"] .page-title { color: var(--orange); }
+body[data-route="exercise"] .page-title { color: var(--green); }
+body[data-route="stocks"] .page-title { color: var(--purple); }
+body[data-route="fantasy"] .page-title { color: var(--blue); }
+
 .hidden {
 display: none !important;
 }
 
 .container {
+position: relative;
+z-index: 1;
 width: 100%;
 max-width: 520px;
 margin: 0 auto;
@@ -172,11 +197,12 @@ gap: 10px;
 
 .hub-tile {
 appearance: none;
-border: 1px solid var(--border);
-background: var(--surface);
-border-radius: 16px;
+border: 1px solid rgba(255, 255, 255, 0.09);
+background: linear-gradient(180deg, #1a1a1e 0%, #121215 100%);
+box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+border-radius: 20px;
 padding: 13px 12px;
-min-height: 98px;
+min-height: 102px;
 display: flex;
 flex-direction: column;
 justify-content: space-between;
@@ -186,9 +212,24 @@ cursor: pointer;
 transition: transform 0.12s ease, background-color 0.12s ease;
 }
 
+.hub-tile[data-route="health"] {
+background: radial-gradient(circle at 90% 10%, rgba(255, 159, 10, 0.18), transparent 62%), linear-gradient(180deg, #1a1a1e 0%, #121215 100%);
+}
+
+.hub-tile[data-route="exercise"] {
+background: radial-gradient(circle at 90% 10%, rgba(48, 209, 88, 0.18), transparent 62%), linear-gradient(180deg, #1a1a1e 0%, #121215 100%);
+}
+
+.hub-tile[data-route="stocks"] {
+background: radial-gradient(circle at 90% 10%, rgba(191, 90, 242, 0.18), transparent 62%), linear-gradient(180deg, #1a1a1e 0%, #121215 100%);
+}
+
+.hub-tile[data-route="fantasy"] {
+background: radial-gradient(circle at 90% 10%, rgba(10, 132, 255, 0.20), transparent 62%), linear-gradient(180deg, #1a1a1e 0%, #121215 100%);
+}
+
 .hub-tile:active {
-transform: scale(0.97);
-background: var(--surface-2);
+transform: scale(0.96);
 }
 
 .tile-top {
@@ -199,10 +240,19 @@ gap: 6px;
 }
 
 .tile-icon {
+width: 34px;
+height: 34px;
+border-radius: 50%;
+background: rgba(255, 255, 255, 0.06);
 display: inline-flex;
 align-items: center;
 justify-content: center;
 }
+
+.hub-tile[data-route="health"] .tile-icon { background: rgba(255, 159, 10, 0.16); }
+.hub-tile[data-route="exercise"] .tile-icon { background: rgba(48, 209, 88, 0.16); }
+.hub-tile[data-route="stocks"] .tile-icon { background: rgba(191, 90, 242, 0.16); }
+.hub-tile[data-route="fantasy"] .tile-icon { background: rgba(10, 132, 255, 0.16); }
 
 .tile-sync {
 font-size: 9.5px;
@@ -232,9 +282,10 @@ margin-top: 2px;
 SHARED CARDS, HEADERS, PILLS & CHARTS
 ========================================================= */
 .metric-card {
-background: var(--surface);
-border: 1px solid var(--border);
-border-radius: 16px;
+background: linear-gradient(180deg, #1b1b1e 0%, #131316 100%);
+border: 1px solid rgba(255, 255, 255, 0.08);
+box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+border-radius: 20px;
 padding: 12px;
 }
 
@@ -338,8 +389,8 @@ gap: 6px;
 
 .segmented {
 display: inline-flex;
-background: var(--surface-2);
-border-radius: 8px;
+background: rgba(255, 255, 255, 0.06);
+border-radius: 999px;
 padding: 2px;
 gap: 2px;
 }
@@ -351,8 +402,8 @@ background: transparent;
 color: var(--muted);
 font-size: 10.5px;
 font-weight: 700;
-padding: 4px 7px;
-border-radius: 6px;
+padding: 4px 8px;
+border-radius: 999px;
 cursor: pointer;
 }
 
@@ -369,9 +420,9 @@ gap: 4px;
 .icon-nav-btn {
 width: 24px;
 height: 24px;
-border-radius: 7px;
-border: 1px solid var(--border);
-background: var(--surface-2);
+border-radius: 50%;
+border: 1px solid rgba(255, 255, 255, 0.09);
+background: rgba(255, 255, 255, 0.06);
 color: var(--text);
 display: inline-flex;
 align-items: center;
@@ -391,9 +442,10 @@ width: 100%;
 }
 
 .scaffold-card {
-background: var(--surface);
-border: 1px solid var(--border);
-border-radius: 16px;
+background: linear-gradient(180deg, #1b1b1e 0%, #131316 100%);
+border: 1px solid rgba(255, 255, 255, 0.08);
+box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+border-radius: 20px;
 padding: 18px 14px;
 text-align: center;
 }
@@ -416,12 +468,12 @@ HEALTH VIEW (BODY | MIND SUB-TABS)
 .hlth-subtabs {
 display: grid;
 grid-template-columns: repeat(2, 1fr);
-gap: 5px;
+gap: 4px;
 margin-bottom: 10px;
-background: var(--surface);
-border: 1px solid var(--border);
-border-radius: 12px;
-padding: 4px;
+background: #161619;
+border: 1px solid rgba(255, 255, 255, 0.08);
+border-radius: 999px;
+padding: 3px;
 }
 
 .hlth-tab-btn {
@@ -431,8 +483,8 @@ background: transparent;
 color: var(--muted);
 font-size: 12px;
 font-weight: 700;
-padding: 7px 4px;
-border-radius: 8px;
+padding: 7px 6px;
+border-radius: 999px;
 cursor: pointer;
 }
 
@@ -441,18 +493,34 @@ background: var(--orange);
 color: #000000;
 }
 
+.books-callout {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 8px;
+padding: 5px 9px;
+margin-bottom: 8px;
+border-radius: 10px;
+background: rgba(48, 209, 88, 0.12);
+border: 1px solid rgba(48, 209, 88, 0.28);
+color: var(--green);
+font-size: 11px;
+font-weight: 700;
+font-variant-numeric: tabular-nums;
+}
+
 /* =========================================================
 EXERCISE VIEW (5/3/1 WORKOUT & CYCLE PROGRESS)
 ========================================================= */
 .ex-subtabs {
 display: grid;
 grid-template-columns: repeat(2, 1fr);
-gap: 5px;
+gap: 4px;
 margin-bottom: 10px;
-background: var(--surface);
-border: 1px solid var(--border);
-border-radius: 12px;
-padding: 4px;
+background: #161619;
+border: 1px solid rgba(255, 255, 255, 0.08);
+border-radius: 999px;
+padding: 3px;
 }
 
 .ex-tab-btn {
@@ -462,8 +530,8 @@ background: transparent;
 color: var(--muted);
 font-size: 12px;
 font-weight: 700;
-padding: 7px 4px;
-border-radius: 8px;
+padding: 7px 6px;
+border-radius: 999px;
 cursor: pointer;
 }
 
@@ -942,10 +1010,10 @@ display: grid;
 grid-template-columns: repeat(4, 1fr);
 gap: 4px;
 margin-bottom: 10px;
-background: var(--surface);
-border: 1px solid var(--border);
-border-radius: 12px;
-padding: 4px;
+background: #161619;
+border: 1px solid rgba(255, 255, 255, 0.08);
+border-radius: 999px;
+padding: 3px;
 }
 
 .ff-tab-btn {
@@ -956,7 +1024,7 @@ color: var(--muted);
 font-size: 11px;
 font-weight: 700;
 padding: 7px 2px;
-border-radius: 8px;
+border-radius: 999px;
 cursor: pointer;
 }
 

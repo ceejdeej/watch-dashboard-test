@@ -37,6 +37,7 @@ class DashboardApp {
    * (or preview fallback) without firing unnecessary network calls.
    */
   init() {
+    document.body.dataset.route = this.activeRoute;
     this.bindEvents();
     this.hydrateFromCache();
   }
@@ -174,6 +175,7 @@ class DashboardApp {
    */
   async navigate(route) {
     this.activeRoute = route;
+    document.body.dataset.route = route;
 
     const hubView = document.getElementById("hubView");
     const backBtn = document.getElementById("backBtn");

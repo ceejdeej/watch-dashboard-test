@@ -187,6 +187,8 @@ export class HealthView {
           </div>
         </div>
 
+        ${c.key === "books" ? `<div id="booksCallout" class="books-callout hidden"><span id="booksCalloutMonth"></span><span id="booksCalloutValue"></span></div>` : ""}
+
         <div class="chart-wrap">
           <canvas id="${c.canvasId}"></canvas>
         </div>
@@ -387,10 +389,36 @@ export class HealthView {
         c.parsed.y !== null ? this.formatDuration(c.parsed.y) : "No data"
       );
     } else if (metric === "books") {
+      const calloutEl = this.container.querySelector("#booksCallout");
+      const calloutMonthEl = this.container.querySelector("#booksCalloutMonth");
+      const calloutValEl = this.container.querySelector("#booksCalloutValue");
+
+      const updateBooksCallout = idx => {
+        if (!calloutEl || !calloutMonthEl || !calloutValEl) return;
+        const val = series.values[idx];
+        if (val === null || val === undefined) return;
+        const monthLbl = (series.tooltipTitles && series.tooltipTitles[idx]) || series.labels[idx] || "";
+        const added = Array.isArray(series.monthlyAdded) ? series.monthlyAdded[idx] : null;
+        const word = val === 1 ? "book" : "books";
+        calloutMonthEl.textContent = monthLbl;
+        calloutValEl.textContent = added !== null && added !== undefined
+          ? `${val.toLocaleString()} ${word} (+${added})`
+          : `${val.toLocaleString()} ${word}`;
+        calloutEl.classList.remove("hidden");
+      };
+
+      const latestIdx = series.values.reduce((acc, v, i) => (v !== null && v !== undefined ? i : acc), -1);
+      if (latestIdx !== -1) {
+        updateBooksCallout(latestIdx);
+      } else if (calloutEl) {
+        calloutEl.classList.add("hidden");
+      }
+
       chartOpts.fill = true;
       chartOpts.fillColor = "rgba(48, 209, 88, 0.16)";
       chartOpts.beginAtZero = true;
       chartOpts.yTickPrecision = 0;
+      chartOpts.onPointFocus = updateBooksCallout;
       chartOpts.tooltipLabel = c => {
         if (c.parsed.y === null) return "No data";
         const total = c.parsed.y;
@@ -1229,6 +1257,15 @@ export class HealthView {
         responsive: true,
         maintainAspectRatio: false,
         animation: false,
+        ...(typeof opts.onPointFocus === "function" ? {
+          interaction: { mode: "index", intersect: false },
+          onHover: (_ev, elements) => {
+            if (elements && elements.length) opts.onPointFocus(elements[0].index);
+          },
+          onClick: (_ev, elements) => {
+            if (elements && elements.length) opts.onPointFocus(elements[0].index);
+          }
+        } : {}),
         plugins: {
           legend: { display: false },
           tooltip: {
