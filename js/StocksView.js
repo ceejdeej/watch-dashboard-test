@@ -46,6 +46,33 @@ export class StocksView {
       "#ffd60a",
       "#ac8e68"
     ];
+
+    this.bindContainerEvents();
+  }
+
+  bindContainerEvents() {
+    this.container.addEventListener("click", e => {
+      const visBtn = e.target.closest("[data-toggle-visibility]");
+      if (visBtn && this.container.contains(visBtn)) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.valuesVisible = !this.valuesVisible;
+        if (!this.valuesVisible) {
+          this.holdingChangeMode = "pct";
+        }
+        this.render();
+        return;
+      }
+
+      const pillBtn = e.target.closest(".stk-toggle-pill");
+      if (pillBtn && this.container.contains(pillBtn)) {
+        if (!this.valuesVisible) return;
+        e.preventDefault();
+        e.stopPropagation();
+        this.holdingChangeMode = this.holdingChangeMode === "pct" ? "dollar" : "pct";
+        this.render();
+      }
+    });
   }
 
   setData(stocksData) {
@@ -174,19 +201,17 @@ export class StocksView {
         </div>
 
         <div class="summary-block" style="margin-bottom: 0;">
-          ${!isHidden ? `
-            <div class="primary-row">
-              <button
-                type="button"
-                class="stk-val-trigger"
-                data-toggle-visibility
-                aria-label="Tap to hide portfolio total"
-              >
-                <span class="stk-hero-val">$${this.formatMoney(totalVal)}</span>
-              </button>
-            </div>
-          ` : ""}
-          <div class="stk-day-row" ${isHidden ? `style="margin-top: 2px;"` : ""}>
+          <div class="primary-row">
+            <button
+              type="button"
+              class="stk-val-trigger"
+              data-toggle-visibility
+              aria-label="${isHidden ? "Tap to show portfolio total" : "Tap to hide portfolio total"}"
+            >
+              <span class="stk-hero-val">${isHidden ? "••••••" : `$${this.formatMoney(totalVal)}`}</span>
+            </button>
+          </div>
+          <div class="stk-day-row">
             <span class="delta-pill stk-hero-delta ${isUp ? "delta-good" : "delta-warn"}">
               ${isHidden
                 ? this.formatSignedPct(dayPct)
@@ -310,25 +335,5 @@ export class StocksView {
     ` : "";
 
     this.container.innerHTML = heroCard + holdingsCard + watchlistCard;
-
-    // Toggle visibility of portfolio total & individual holding balances
-    this.container.querySelectorAll("[data-toggle-visibility]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        this.valuesVisible = !this.valuesVisible;
-        if (!this.valuesVisible) {
-          this.holdingChangeMode = "pct";
-        }
-        this.render();
-      });
-    });
-
-    // Tap any holding pill to toggle between daily % and holding $ change (only when values are shown)
-    this.container.querySelectorAll(".stk-toggle-pill").forEach(btn => {
-      btn.addEventListener("click", () => {
-        if (!this.valuesVisible) return;
-        this.holdingChangeMode = this.holdingChangeMode === "pct" ? "dollar" : "pct";
-        this.render();
-      });
-    });
   }
 }
