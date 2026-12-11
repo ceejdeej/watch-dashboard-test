@@ -1,28 +1,23 @@
 /**
  * HealthView
- * Renders Apple Health style bar & line cards split across two sub-tabs:
- *  - Body: Steps, Active Energy, Exercise Minutes, and Weight (W / M / 6M / Y + All for Weight)
- *  - Mind: Screen Time (daily W / M / 6M / Y), Reading Time (monthly Y / All),
- *          and cumulative Books Completed (monthly Y / All)
+ * Renders Apple Watch-optimized OLED Health charts across two sub-tabs:
+ *  - Body: Sleek 3-metric monthly summary switcher (Steps | Energy | Active)
+ *          driving a unified Activity bar chart (W / M / Y) + dedicated Weight card (W / M / Y / All)
+ *  - Mind: Screen Time bar chart (W / M / Y) + unified Reading card (Books | Time toggle, Y / All)
  */
 export class HealthView {
   constructor(containerEl) {
     this.container = containerEl;
     this.records = [];
     this.reading = [];
-    this.activeTab = "body"; // "body" | "mind"
+    this.activeTab = "body";            // "body" | "mind"
+    this.activeActivity = "steps";      // "steps" | "energy" | "exercise"
+    this.readingMode = "books";         // "books" | "time"
     this.cardState = {
-      steps: { scale: "W", offset: 0 },
-      energy: { scale: "W", offset: 0 },
-      exercise: { scale: "W", offset: 0 },
+      activity: { scale: "W", offset: 0 },
       weight: { scale: "W", offset: 0 },
       screenTime: { scale: "W", offset: 0 },
-      readingTime: { scale: "Y", offset: 0 },
-      books: { scale: "Y", offset: 0 }
-    };
-    this.tabMetrics = {
-      body: ["steps", "energy", "exercise", "weight"],
-      mind: ["screenTime", "readingTime", "books"]
+      reading: { scale: "Y", offset: 0 }
     };
     this.charts = {};
     this.isMounted = false;
@@ -105,6 +100,25 @@ export class HealthView {
     };
   }
 
+  getCurrentMonthActivityAverages() {
+    if (!this.records.length) {
+      return { steps: "--", energy: "--", exercise: "--" };
+    }
+    const ymPrefix = this.records[this.records.length - 1].date.slice(0, 7);
+    const monthRecs = this.records.filter(r => r.date.startsWith(ymPrefix));
+    const src = monthRecs.length ? monthRecs : this.records.slice(-1);
+
+    const avgSteps = Math.round(src.reduce((s, r) => s + (Number(r.steps) || 0), 0) / src.length);
+    const avgEnergy = Math.round(src.reduce((s, r) => s + (Number(r.activeEnergy) || 0), 0) / src.length);
+    const avgEx = Math.round(src.reduce((s, r) => s + (Number(r.exerciseMinutes) || 0), 0) / src.length);
+
+    return {
+      steps: avgSteps >= 10000 ? `${(avgSteps / 1000).toFixed(1)}k` : avgSteps.toLocaleString(),
+      energy: avgEnergy.toLocaleString(),
+      exercise: `${avgEx}m`
+    };
+  }
+
   show() {
     this.container.classList.remove("hidden");
     if (!this.isMounted) {
@@ -127,119 +141,24 @@ export class HealthView {
   }
 
   mountLayout() {
-    const bodyCards = [
-      {
-        key: "steps",
-        title: "Steps",
-        unit: "steps",
-        color: "var(--orange)",
-        canvasId: "stepsChartCanvas",
-        scales: ["W", "M", "6M", "Y"],
-        defaultScale: "W"
-      },
-      {
-        key: "energy",
-        title: "Active Energy",
-        unit: "kcal",
-        color: "var(--red)",
-        canvasId: "energyChartCanvas",
-        scales: ["W", "M", "6M", "Y"],
-        defaultScale: "W"
-      },
-      {
-        key: "exercise",
-        title: "Exercise Minutes",
-        unit: "min",
-        color: "var(--green)",
-        canvasId: "exerciseChartCanvas",
-        scales: ["W", "M", "6M", "Y"],
-        defaultScale: "W"
-      },
-      {
-        key: "weight",
-        title: "Weight",
-        unit: "lbs",
-        color: "var(--purple)",
-        canvasId: "weightChartCanvas",
-        scales: ["W", "M", "6M", "Y", "ALL"],
-        defaultScale: "W",
-        badgeId: "weightDeltaBadge"
-      }
-    ];
-
-    const mindCards = [
-      {
-        key: "screenTime",
-        title: "Screen Time",
-        unit: "",
-        color: "var(--blue)",
-        canvasId: "screenTimeChartCanvas",
-        scales: ["W", "M", "6M", "Y"],
-        defaultScale: "W"
-      },
-      {
-        key: "readingTime",
-        title: "Reading Time",
-        unit: "",
-        color: "var(--orange)",
-        canvasId: "readingTimeChartCanvas",
-        scales: ["Y", "ALL"],
-        defaultScale: "Y",
-        badgeId: "readingTimeTotalBadge"
-      },
-      {
-        key: "books",
-        title: "Books Completed",
-        unit: "books",
-        color: "var(--green)",
-        canvasId: "booksChartCanvas",
-        scales: ["Y", "ALL"],
-        defaultScale: "Y"
-      }
-    ];
-
-    const renderCardShell = (c, idx, total) => `
-      <div class="metric-card swipeable-card" data-metric="${c.key}" style="${idx < total - 1 ? "margin-bottom: 10px;" : ""}">
-        <div class="card-top">
-          <div class="card-title" style="color: ${c.color};">${c.title}</div>
-          <span id="${c.key}DateRange" class="period-badge">--</span>
+    const scaleControlsHtml = (title, scales, defaultScale) => `
+      <div class="inline-controls">
+        <div class="segmented" role="tablist" aria-label="${title} Timescale">
+          ${scales.map(s => `
+            <button data-scale="${s}" class="scale-tab ${s === defaultScale ? "active" : ""}">${s === "ALL" ? "All" : s}</button>
+          `).join("")}
         </div>
-
-        <div class="summary-row-split">
-          <div class="summary-block">
-            <div id="${c.key}Qualifier" class="qualifier">DAILY AVERAGE</div>
-            <div class="primary-row">
-              <span id="${c.key}PrimaryValue" class="primary-val">--</span>
-              ${c.unit ? `<span id="${c.key}PrimaryUnit" class="primary-unit">${c.unit}</span>` : ""}
-              ${c.badgeId ? `<span id="${c.badgeId}" class="delta-pill hidden"></span>` : ""}
-            </div>
-          </div>
-
-          <div class="inline-controls">
-            <div class="segmented" role="tablist" aria-label="${c.title} Timescale">
-              ${c.scales.map(s => `
-                <button data-scale="${s}" class="scale-tab ${s === c.defaultScale ? "active" : ""}">${s === "ALL" ? "All" : s}</button>
-              `).join("")}
-            </div>
-            <div class="inline-nav">
-              <button data-shift="-1" class="icon-nav-btn prev-period-btn" aria-label="Previous period">
-                <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-                </svg>
-              </button>
-              <button data-shift="1" class="icon-nav-btn next-period-btn" aria-label="Next period" disabled>
-                <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-                </svg>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        ${c.key === "books" ? `<div id="booksCallout" class="books-callout hidden"><span id="booksCalloutMonth"></span><span id="booksCalloutValue"></span></div>` : ""}
-
-        <div class="chart-wrap">
-          <canvas id="${c.canvasId}"></canvas>
+        <div class="inline-nav">
+          <button data-shift="-1" class="icon-nav-btn prev-period-btn" aria-label="Previous period">
+            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <button data-shift="1" class="icon-nav-btn next-period-btn" aria-label="Next period" disabled>
+            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
         </div>
       </div>
     `;
@@ -250,20 +169,145 @@ export class HealthView {
         <button data-health-tab="mind" class="hlth-tab-btn ${this.activeTab === "mind" ? "active" : ""}">Mind</button>
       </div>
 
+      <!-- BODY TAB (Monthly Summary Switcher + Activity Card + Weight Card) -->
       <div id="healthBodyPanel" class="${this.activeTab === "body" ? "" : "hidden"}">
-        ${bodyCards.map((c, idx) => renderCardShell(c, idx, bodyCards.length)).join("")}
+        <div class="metric-card hlth-summary-bar" role="tablist" aria-label="Activity Metric">
+          <button type="button" data-activity="steps" class="hlth-sum-btn active" style="--sum-accent: var(--orange);">
+            <span class="hlth-sum-lbl">STEPS</span>
+            <span id="sumStepsVal" class="hlth-sum-val">--</span>
+            <span class="hlth-sum-bar"></span>
+          </button>
+          <button type="button" data-activity="energy" class="hlth-sum-btn" style="--sum-accent: var(--red);">
+            <span class="hlth-sum-lbl">ENERGY</span>
+            <span id="sumEnergyVal" class="hlth-sum-val">--</span>
+            <span class="hlth-sum-bar"></span>
+          </button>
+          <button type="button" data-activity="exercise" class="hlth-sum-btn" style="--sum-accent: var(--green);">
+            <span class="hlth-sum-lbl">ACTIVE</span>
+            <span id="sumExerciseVal" class="hlth-sum-val">--</span>
+            <span class="hlth-sum-bar"></span>
+          </button>
+        </div>
+
+        <!-- Unified Activity Card -->
+        <div class="metric-card swipeable-card" data-metric="activity" style="margin-bottom: 10px;">
+          <div class="card-top">
+            <div id="activityTitle" class="card-title" style="color: var(--orange);">Steps</div>
+            <span id="activityDateRange" class="period-badge">--</span>
+          </div>
+
+          <div class="summary-row-split">
+            <div class="summary-block">
+              <div id="activityQualifier" class="qualifier">DAILY AVERAGE</div>
+              <div class="primary-row">
+                <span id="activityPrimaryValue" class="primary-val">--</span>
+                <span id="activityPrimaryUnit" class="primary-unit">steps</span>
+                <span id="activityDeltaBadge" class="delta-pill hidden"></span>
+              </div>
+            </div>
+            ${scaleControlsHtml("Activity", ["W", "M", "Y"], "W")}
+          </div>
+
+          <div class="chart-wrap">
+            <canvas id="activityChartCanvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Dedicated Weight Card -->
+        <div class="metric-card swipeable-card" data-metric="weight">
+          <div class="card-top">
+            <div class="card-title" style="color: var(--purple);">Weight</div>
+            <span id="weightDateRange" class="period-badge">--</span>
+          </div>
+
+          <div class="summary-row-split">
+            <div class="summary-block">
+              <div id="weightQualifier" class="qualifier">LATEST</div>
+              <div class="primary-row">
+                <span id="weightPrimaryValue" class="primary-val">--</span>
+                <span class="primary-unit">lbs</span>
+                <span id="weightDeltaBadge" class="delta-pill hidden"></span>
+              </div>
+            </div>
+            ${scaleControlsHtml("Weight", ["W", "M", "Y", "ALL"], "W")}
+          </div>
+
+          <div class="chart-wrap">
+            <canvas id="weightChartCanvas"></canvas>
+          </div>
+        </div>
       </div>
 
+      <!-- MIND TAB (Screen Time Card + Unified Reading Card) -->
       <div id="healthMindPanel" class="${this.activeTab === "mind" ? "" : "hidden"}">
-        ${mindCards.map((c, idx) => renderCardShell(c, idx, mindCards.length)).join("")}
+        <!-- Screen Time Card -->
+        <div class="metric-card swipeable-card" data-metric="screenTime" style="margin-bottom: 10px;">
+          <div class="card-top">
+            <div class="card-title" style="color: var(--blue);">Screen Time</div>
+            <span id="screenTimeDateRange" class="period-badge">--</span>
+          </div>
+
+          <div class="summary-row-split">
+            <div class="summary-block">
+              <div id="screenTimeQualifier" class="qualifier">DAILY AVERAGE</div>
+              <div class="primary-row">
+                <span id="screenTimePrimaryValue" class="primary-val">--</span>
+                <span id="screenTimeDeltaBadge" class="delta-pill hidden"></span>
+              </div>
+            </div>
+            ${scaleControlsHtml("Screen Time", ["W", "M", "Y"], "W")}
+          </div>
+
+          <div class="chart-wrap">
+            <canvas id="screenTimeChartCanvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Unified Reading Card (Books | Time) -->
+        <div class="metric-card swipeable-card" data-metric="reading">
+          <div class="card-top">
+            <div class="hlth-read-head">
+              <div id="readingTitle" class="card-title" style="color: var(--green);">Reading</div>
+              <span id="readingDateRange" class="period-badge">--</span>
+            </div>
+            <div class="hlth-mini-toggle" role="tablist" aria-label="Reading Metric">
+              <button type="button" data-reading-mode="books" class="hlth-mini-btn active-books">Books</button>
+              <button type="button" data-reading-mode="time" class="hlth-mini-btn">Time</button>
+            </div>
+          </div>
+
+          <div class="summary-row-split">
+            <div class="summary-block">
+              <div id="readingQualifier" class="qualifier">YEAR TOTAL</div>
+              <div class="primary-row">
+                <span id="readingPrimaryValue" class="primary-val">--</span>
+                <span id="readingPrimaryUnit" class="primary-unit">books</span>
+                <span id="readingBadge" class="delta-pill hidden"></span>
+              </div>
+            </div>
+            ${scaleControlsHtml("Reading", ["Y", "ALL"], "Y")}
+          </div>
+
+          <div class="chart-wrap">
+            <canvas id="readingChartCanvas"></canvas>
+          </div>
+        </div>
       </div>
     `;
 
     // Body | Mind sub-tab toggle
     this.container.querySelectorAll("[data-health-tab]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        this.setActiveTab(btn.dataset.healthTab);
-      });
+      btn.addEventListener("click", () => this.setActiveTab(btn.dataset.healthTab));
+    });
+
+    // Body 3-metric summary switcher
+    this.container.querySelectorAll("[data-activity]").forEach(btn => {
+      btn.addEventListener("click", () => this.setActiveActivity(btn.dataset.activity));
+    });
+
+    // Mind Reading Books | Time toggle
+    this.container.querySelectorAll("[data-reading-mode]").forEach(btn => {
+      btn.addEventListener("click", () => this.setReadingMode(btn.dataset.readingMode));
     });
 
     // Independent timescale tabs per card
@@ -292,7 +336,6 @@ export class HealthView {
       card.addEventListener("touchend", e => {
         const deltaX = e.changedTouches[0].screenX - this.touchStartX;
         if (Math.abs(deltaX) > 45) {
-          // Swipe right -> older period (-1); swipe left -> newer period (+1)
           this.shiftCardPeriod(metric, deltaX > 0 ? -1 : 1);
         }
       }, { passive: true });
@@ -308,6 +351,27 @@ export class HealthView {
     this.destroyCharts();
     this.syncTabVisibility();
     this.render();
+  }
+
+  setActiveActivity(activityKey) {
+    if (!["steps", "energy", "exercise"].includes(activityKey)) return;
+    this.activeActivity = activityKey;
+    this.container.querySelectorAll("[data-activity]").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.activity === activityKey);
+    });
+    this.renderCard("activity");
+  }
+
+  setReadingMode(mode) {
+    if (mode !== "books" && mode !== "time") return;
+    this.readingMode = mode;
+    this.container.querySelectorAll("[data-reading-mode]").forEach(btn => {
+      const isBtnBooks = btn.dataset.readingMode === "books";
+      btn.className = `hlth-mini-btn ${
+        btn.dataset.readingMode === mode ? (isBtnBooks ? "active-books" : "active-time") : ""
+      }`.trim();
+    });
+    this.renderCard("reading");
   }
 
   syncTabVisibility() {
@@ -344,8 +408,24 @@ export class HealthView {
 
   render() {
     if (!this.isMounted) return;
-    const metrics = this.tabMetrics[this.activeTab] || [];
-    metrics.forEach(metric => this.renderCard(metric));
+    if (this.activeTab === "body") {
+      this.renderBodySummaryBar();
+      this.renderCard("activity");
+      this.renderCard("weight");
+    } else {
+      this.renderCard("screenTime");
+      this.renderCard("reading");
+    }
+  }
+
+  renderBodySummaryBar() {
+    const avgs = this.getCurrentMonthActivityAverages();
+    const sEl = this.container.querySelector("#sumStepsVal");
+    const eEl = this.container.querySelector("#sumEnergyVal");
+    const xEl = this.container.querySelector("#sumExerciseVal");
+    if (sEl) sEl.textContent = avgs.steps;
+    if (eEl) eEl.textContent = avgs.energy;
+    if (xEl) xEl.textContent = avgs.exercise;
   }
 
   renderCard(metric) {
@@ -363,47 +443,56 @@ export class HealthView {
     if (prevBtn) prevBtn.disabled = isAllTime;
     if (nextBtn) nextBtn.disabled = isAllTime || offset === 0;
 
-    const meta = {
-      steps: { field: "steps", canvas: "stepsChartCanvas", type: "bar", color: "#ff9f0a", unit: "steps" },
-      energy: { field: "activeEnergy", canvas: "energyChartCanvas", type: "bar", color: "#ff375f", unit: "kcal" },
-      exercise: { field: "exerciseMinutes", canvas: "exerciseChartCanvas", type: "bar", color: "#30d158", unit: "min" },
-      weight: { field: "weight", canvas: "weightChartCanvas", type: "line", color: "#bf5af2", unit: "lbs" },
-      screenTime: { field: "screenTimeMinutes", canvas: "screenTimeChartCanvas", type: "bar", color: "#0a84ff", unit: "" },
-      readingTime: { canvas: "readingTimeChartCanvas", type: "bar", color: "#ff9f0a", unit: "" },
-      books: { canvas: "booksChartCanvas", type: "line", color: "#30d158", unit: "books" }
-    }[metric];
+    if (metric === "activity") {
+      const actMeta = {
+        steps: { field: "steps", title: "Steps", color: "#ff9f0a", unit: "steps" },
+        energy: { field: "activeEnergy", title: "Active Energy", color: "#ff375f", unit: "kcal" },
+        exercise: { field: "exerciseMinutes", title: "Exercise Minutes", color: "#30d158", unit: "min" }
+      }[this.activeActivity];
 
-    if (!meta) return;
+      const series = this.buildMetricSeries(actMeta.field, scale, offset);
+      const prevSeries = this.buildMetricSeries(actMeta.field, scale, offset - 1);
 
-    let series;
-    if (metric === "weight") {
-      series = this.buildWeightSeries(scale, offset);
-    } else if (metric === "screenTime") {
-      series = this.buildScreenTimeSeries(scale, offset);
-    } else if (metric === "readingTime") {
-      series = this.buildReadingTimeSeries(scale, offset);
-    } else if (metric === "books") {
-      series = this.buildBooksSeries(scale, offset);
-    } else {
-      series = this.buildMetricSeries(meta.field, scale, offset);
-    }
-
-    const formattedHeadline = typeof series.headlineValue === "number"
-      ? series.headlineValue.toLocaleString()
-      : series.headlineValue;
-
-    this.container.querySelector(`#${metric}Qualifier`).textContent = series.qualifier;
-    this.container.querySelector(`#${metric}PrimaryValue`).textContent = formattedHeadline;
-    this.container.querySelector(`#${metric}DateRange`).textContent = series.dateRangeLabel;
-
-    if (metric === "books") {
-      const unitEl = this.container.querySelector("#booksPrimaryUnit");
-      if (unitEl && series.unitLabel) {
-        unitEl.textContent = series.unitLabel;
+      const titleEl = this.container.querySelector("#activityTitle");
+      if (titleEl) {
+        titleEl.textContent = actMeta.title;
+        titleEl.style.color = actMeta.color;
       }
+      this.container.querySelector("#activityQualifier").textContent = series.qualifier;
+      this.container.querySelector("#activityPrimaryValue").textContent =
+        typeof series.headlineValue === "number" ? series.headlineValue.toLocaleString() : series.headlineValue;
+      this.container.querySelector("#activityPrimaryUnit").textContent = actMeta.unit;
+      this.container.querySelector("#activityDateRange").textContent = series.dateRangeLabel;
+
+      const deltaEl = this.container.querySelector("#activityDeltaBadge");
+      if (deltaEl) {
+        if (typeof series.rawAvg === "number" && typeof prevSeries.rawAvg === "number" && prevSeries.rawAvg > 0 && series.rawAvg > 0) {
+          const pctDiff = Math.round(((series.rawAvg - prevSeries.rawAvg) / prevSeries.rawAvg) * 100);
+          if (pctDiff !== 0) {
+            deltaEl.textContent = `${pctDiff > 0 ? "+" : ""}${pctDiff}%`;
+            deltaEl.className = `delta-pill ${pctDiff > 0 ? "delta-good" : "delta-warn"}`;
+          } else {
+            deltaEl.className = "delta-pill hidden";
+          }
+        } else {
+          deltaEl.className = "delta-pill hidden";
+        }
+      }
+
+      this.drawChart("activity", "activityChartCanvas", "bar", series.labels, series.values, actMeta.color, actMeta.unit, {
+        isAllTime: false,
+        avgLine: series.rawAvg,
+        tooltipTitles: series.tooltipTitles
+      });
+      return;
     }
 
     if (metric === "weight") {
+      const series = this.buildWeightSeries(scale, offset);
+      this.container.querySelector("#weightQualifier").textContent = series.qualifier;
+      this.container.querySelector("#weightPrimaryValue").textContent = series.headlineValue;
+      this.container.querySelector("#weightDateRange").textContent = series.dateRangeLabel;
+
       const deltaEl = this.container.querySelector("#weightDeltaBadge");
       if (deltaEl) {
         if (series.deltaText) {
@@ -413,73 +502,126 @@ export class HealthView {
           deltaEl.className = "delta-pill hidden";
         }
       }
+
+      this.drawChart("weight", "weightChartCanvas", "line", series.labels, series.values, "#bf5af2", "lbs", {
+        isAllTime,
+        fill: true,
+        tooltipTitles: series.tooltipTitles
+      });
+      return;
     }
 
-    if (metric === "readingTime") {
-      const badgeEl = this.container.querySelector("#readingTimeTotalBadge");
-      if (badgeEl) {
-        if (series.totalText) {
-          badgeEl.textContent = series.totalText;
-          badgeEl.className = "delta-pill delta-neutral";
+    if (metric === "screenTime") {
+      const series = this.buildScreenTimeSeries(scale, offset);
+      const prevSeries = this.buildScreenTimeSeries(scale, offset - 1);
+
+      this.container.querySelector("#screenTimeQualifier").textContent = series.qualifier;
+      this.container.querySelector("#screenTimePrimaryValue").textContent = series.headlineValue;
+      this.container.querySelector("#screenTimeDateRange").textContent = series.dateRangeLabel;
+
+      const deltaEl = this.container.querySelector("#screenTimeDeltaBadge");
+      if (deltaEl) {
+        if (typeof series.rawAvg === "number" && typeof prevSeries.rawAvg === "number" && prevSeries.rawAvg > 0) {
+          const diffMin = Math.round(series.rawAvg - prevSeries.rawAvg);
+          if (diffMin !== 0) {
+            const sign = diffMin > 0 ? "+" : "-";
+            deltaEl.textContent = `${sign}${this.formatDuration(Math.abs(diffMin))}`;
+            // Lower screen time is good (green); higher is warn (red)
+            deltaEl.className = `delta-pill ${diffMin < 0 ? "delta-good" : "delta-warn"}`;
+          } else {
+            deltaEl.className = "delta-pill hidden";
+          }
         } else {
-          badgeEl.className = "delta-pill hidden";
+          deltaEl.className = "delta-pill hidden";
         }
       }
+
+      this.drawChart("screenTime", "screenTimeChartCanvas", "bar", series.labels, series.values, "#0a84ff", "", {
+        isAllTime: false,
+        avgLine: series.rawAvg,
+        tooltipTitles: series.tooltipTitles,
+        yTickFormatter: v => this.formatDurationAxis(v),
+        tooltipLabel: c => (c.parsed.y !== null ? this.formatDuration(c.parsed.y) : "No data")
+      });
+      return;
     }
 
-    const chartOpts = {
-      isAllTime,
-      tooltipTitles: series.tooltipTitles
-    };
+    if (metric === "reading") {
+      const isBooks = this.readingMode === "books";
+      const titleEl = this.container.querySelector("#readingTitle");
+      const unitEl = this.container.querySelector("#readingPrimaryUnit");
+      const badgeEl = this.container.querySelector("#readingBadge");
 
-    if (metric === "screenTime" || metric === "readingTime") {
-      chartOpts.yTickFormatter = v => this.formatDurationAxis(v);
-      chartOpts.tooltipLabel = c => (
-        c.parsed.y !== null ? this.formatDuration(c.parsed.y) : "No data"
-      );
-    } else if (metric === "books") {
-      const calloutEl = this.container.querySelector("#booksCallout");
-      const calloutMonthEl = this.container.querySelector("#booksCalloutMonth");
-      const calloutValEl = this.container.querySelector("#booksCalloutValue");
+      if (isBooks) {
+        const series = this.buildBooksSeries(scale, offset);
+        if (titleEl) {
+          titleEl.textContent = "Reading";
+          titleEl.style.color = "#30d158";
+        }
+        this.container.querySelector("#readingQualifier").textContent = series.qualifier;
+        this.container.querySelector("#readingPrimaryValue").textContent =
+          typeof series.headlineValue === "number" ? series.headlineValue.toLocaleString() : series.headlineValue;
+        this.container.querySelector("#readingDateRange").textContent = series.dateRangeLabel;
+        if (unitEl) {
+          unitEl.textContent = series.unitLabel || "books";
+          unitEl.classList.remove("hidden");
+        }
+        if (badgeEl) {
+          if (series.paceText) {
+            badgeEl.textContent = series.paceText;
+            badgeEl.className = "delta-pill delta-neutral";
+          } else {
+            badgeEl.className = "delta-pill hidden";
+          }
+        }
 
-      const updateBooksCallout = idx => {
-        if (!calloutEl || !calloutMonthEl || !calloutValEl) return;
-        const val = series.values[idx];
-        if (val === null || val === undefined) return;
-        const monthLbl = (series.tooltipTitles && series.tooltipTitles[idx]) || series.labels[idx] || "";
-        const added = Array.isArray(series.monthlyAdded) ? series.monthlyAdded[idx] : null;
-        const word = val === 1 ? "book" : "books";
-        calloutMonthEl.textContent = monthLbl;
-        calloutValEl.textContent = added !== null && added !== undefined
-          ? `${val.toLocaleString()} ${word} (+${added})`
-          : `${val.toLocaleString()} ${word}`;
-        calloutEl.classList.remove("hidden");
-      };
+        this.drawChart("reading", "readingChartCanvas", "line", series.labels, series.values, "#30d158", "books", {
+          isAllTime,
+          fill: true,
+          beginAtZero: true,
+          yTickPrecision: 0,
+          tooltipTitles: series.tooltipTitles,
+          tooltipLabel: c => {
+            if (c.parsed.y === null) return "No data";
+            const total = c.parsed.y;
+            const added = Array.isArray(series.monthlyAdded) ? series.monthlyAdded[c.dataIndex] : null;
+            const word = total === 1 ? "book" : "books";
+            return added !== null && added !== undefined
+              ? `${total.toLocaleString()} ${word} (+${added})`
+              : `${total.toLocaleString()} ${word}`;
+          }
+        });
+      } else {
+        const series = this.buildReadingTimeSeries(scale, offset);
+        if (titleEl) {
+          titleEl.textContent = "Reading";
+          titleEl.style.color = "#ff9f0a";
+        }
+        this.container.querySelector("#readingQualifier").textContent = series.qualifier;
+        this.container.querySelector("#readingPrimaryValue").textContent = series.headlineValue;
+        this.container.querySelector("#readingDateRange").textContent = series.dateRangeLabel;
+        if (unitEl) {
+          unitEl.textContent = "";
+          unitEl.classList.add("hidden");
+        }
+        if (badgeEl) {
+          if (series.totalText) {
+            badgeEl.textContent = series.totalText;
+            badgeEl.className = "delta-pill delta-neutral";
+          } else {
+            badgeEl.className = "delta-pill hidden";
+          }
+        }
 
-      const latestIdx = series.values.reduce((acc, v, i) => (v !== null && v !== undefined ? i : acc), -1);
-      if (latestIdx !== -1) {
-        updateBooksCallout(latestIdx);
-      } else if (calloutEl) {
-        calloutEl.classList.add("hidden");
+        this.drawChart("reading", "readingChartCanvas", "bar", series.labels, series.values, "#ff9f0a", "", {
+          isAllTime,
+          avgLine: series.rawAvg,
+          tooltipTitles: series.tooltipTitles,
+          yTickFormatter: v => this.formatDurationAxis(v),
+          tooltipLabel: c => (c.parsed.y !== null ? this.formatDuration(c.parsed.y) : "No data")
+        });
       }
-
-      chartOpts.fill = true;
-      chartOpts.fillColor = "rgba(48, 209, 88, 0.16)";
-      chartOpts.beginAtZero = true;
-      chartOpts.yTickPrecision = 0;
-      chartOpts.onPointFocus = updateBooksCallout;
-      chartOpts.tooltipLabel = c => {
-        if (c.parsed.y === null) return "No data";
-        const total = c.parsed.y;
-        const added = Array.isArray(series.monthlyAdded) ? series.monthlyAdded[c.dataIndex] : null;
-        const word = total === 1 ? "book" : "books";
-        return added !== null && added !== undefined
-          ? `${total.toLocaleString()} ${word} (+${added})`
-          : `${total.toLocaleString()} ${word}`;
-      };
     }
-
-    this.drawChart(metric, meta.canvas, meta.type, series.labels, series.values, meta.color, meta.unit, chartOpts);
   }
 
   buildMetricSeries(field, scale, offset) {
@@ -488,6 +630,7 @@ export class HealthView {
       return {
         qualifier: "DAILY AVERAGE",
         headlineValue: "--",
+        rawAvg: null,
         dateRangeLabel: "--",
         labels: [],
         values: []
@@ -497,26 +640,31 @@ export class HealthView {
     const latestDate = this.parseLocalDate(this.records[totalDays - 1].date);
 
     if (scale === "W") {
-      const end = Math.max(7, totalDays + offset * 7);
-      const start = Math.max(0, end - 7);
-      const slice = this.records.slice(start, end);
+      const end = totalDays + offset * 7;
+      const start = end - 7;
+      if (end <= 0) {
+        return { qualifier: "DAILY AVERAGE", headlineValue: "--", rawAvg: null, dateRangeLabel: "--", labels: [], values: [] };
+      }
+      const slice = this.records.slice(Math.max(0, start), Math.max(0, end));
       const avg = slice.length
         ? Math.round(slice.reduce((s, r) => s + (r[field] || 0), 0) / slice.length)
         : 0;
 
       return {
         qualifier: "DAILY AVERAGE",
-        headlineValue: avg,
+        headlineValue: slice.length ? avg : "--",
+        rawAvg: slice.length ? avg : null,
         dateRangeLabel: slice.length
           ? `${this.formatShortDate(slice[0].date)} – ${this.formatShortDate(slice[slice.length - 1].date)}`
           : "--",
         labels: slice.map(r => this.getWeekdayLetter(r.date)),
+        tooltipTitles: slice.map(r => this.formatShortDate(r.date)),
         values: slice.map(r => r[field] || 0)
       };
     }
 
     if (scale === "M") {
-      // Calendar month view: fixed slots 1..daysInMonth
+      // Full calendar month: fixed slots 1..daysInMonth
       const target = new Date(latestDate.getFullYear(), latestDate.getMonth() + offset, 1);
       const year = target.getFullYear();
       const month = target.getMonth();
@@ -533,54 +681,31 @@ export class HealthView {
       });
 
       const labels = [];
+      const tooltipTitles = [];
       const values = [];
       for (let d = 1; d <= daysInMonth; d++) {
         const iso = `${ymPrefix}-${String(d).padStart(2, "0")}`;
         labels.push(d === 1 || d % 5 === 0 ? String(d) : "");
+        tooltipTitles.push(this.formatShortDate(iso));
         values.push(byDate.has(iso) ? byDate.get(iso) : null);
       }
 
       const avg = monthRecords.length
         ? Math.round(monthRecords.reduce((s, r) => s + (r[field] || 0), 0) / monthRecords.length)
-        : 0;
+        : null;
 
       return {
         qualifier: "DAILY AVERAGE",
-        headlineValue: avg,
+        headlineValue: avg !== null ? avg : "--",
+        rawAvg: avg,
         dateRangeLabel: target.toLocaleDateString("en-US", { month: "long", year: "numeric" }),
         labels,
+        tooltipTitles,
         values
       };
     }
 
-    if (scale === "6M") {
-      const end = Math.max(182, totalDays + offset * 182);
-      const start = Math.max(0, end - 182);
-      const slice = this.records.slice(start, end);
-      const weeks = [];
-      for (let i = 0; i < slice.length; i += 7) {
-        const chunk = slice.slice(i, i + 7);
-        weeks.push({
-          startDate: chunk[0].date,
-          avg: Math.round(chunk.reduce((s, r) => s + (r[field] || 0), 0) / chunk.length)
-        });
-      }
-      const avg = slice.length
-        ? Math.round(slice.reduce((s, r) => s + (r[field] || 0), 0) / slice.length)
-        : 0;
-
-      return {
-        qualifier: "DAILY AVERAGE",
-        headlineValue: avg,
-        dateRangeLabel: slice.length
-          ? `${this.formatShortDate(slice[0].date)} – ${this.formatShortDate(slice[slice.length - 1].date)}`
-          : "--",
-        labels: weeks.map((w, i) => (i % 4 === 0 ? this.getMonthAbbrev(w.startDate) : "")),
-        values: weeks.map(w => w.avg)
-      };
-    }
-
-    // Calendar Year view ("Y"): fixed 12 slots Jan..Dec
+    // Calendar Year view ("Y"): full fixed 12 slots Jan..Dec
     const targetYear = latestDate.getFullYear() + offset;
     const yearStr = String(targetYear);
     const monthBuckets = Array.from({ length: 12 }, () => []);
@@ -597,18 +722,23 @@ export class HealthView {
     });
 
     const monthLetters = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+    const tooltipTitles = Array.from({ length: 12 }, (_, m) =>
+      new Date(targetYear, m, 1).toLocaleDateString("en-US", { month: "short", year: "numeric" })
+    );
     const values = monthBuckets.map(vals =>
       vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null
     );
     const avg = yearRecords.length
       ? Math.round(yearRecords.reduce((s, r) => s + (r[field] || 0), 0) / yearRecords.length)
-      : 0;
+      : null;
 
     return {
       qualifier: "DAILY AVERAGE",
-      headlineValue: avg,
+      headlineValue: avg !== null ? avg : "--",
+      rawAvg: avg,
       dateRangeLabel: yearStr,
       labels: monthLetters,
+      tooltipTitles,
       values
     };
   }
@@ -619,6 +749,7 @@ export class HealthView {
       return {
         qualifier: "DAILY AVERAGE",
         headlineValue: "--",
+        rawAvg: null,
         dateRangeLabel: "--",
         labels: [],
         values: []
@@ -629,18 +760,20 @@ export class HealthView {
     const getVal = r => (this.isValidNumber(r.screenTimeMinutes) ? Number(r.screenTimeMinutes) : null);
 
     if (scale === "W") {
-      const end = Math.max(7, totalDays + offset * 7);
-      const start = Math.max(0, end - 7);
-      const slice = this.records.slice(start, end);
+      const end = totalDays + offset * 7;
+      const start = end - 7;
+      if (end <= 0) {
+        return { qualifier: "DAILY AVERAGE", headlineValue: "--", rawAvg: null, dateRangeLabel: "--", labels: [], values: [] };
+      }
+      const slice = this.records.slice(Math.max(0, start), Math.max(0, end));
       const values = slice.map(getVal);
       const valid = values.filter(v => v !== null);
-      const avg = valid.length
-        ? this.formatDuration(Math.round(valid.reduce((a, b) => a + b, 0) / valid.length))
-        : "--";
+      const rawAvg = valid.length ? Math.round(valid.reduce((a, b) => a + b, 0) / valid.length) : null;
 
       return {
         qualifier: "DAILY AVERAGE",
-        headlineValue: avg,
+        headlineValue: rawAvg !== null ? this.formatDuration(rawAvg) : "--",
+        rawAvg,
         dateRangeLabel: slice.length
           ? `${this.formatShortDate(slice[0].date)} – ${this.formatShortDate(slice[slice.length - 1].date)}`
           : "--",
@@ -679,13 +812,12 @@ export class HealthView {
         values.push(byDate.has(iso) ? byDate.get(iso) : null);
       }
 
-      const avg = validVals.length
-        ? this.formatDuration(Math.round(validVals.reduce((a, b) => a + b, 0) / validVals.length))
-        : "--";
+      const rawAvg = validVals.length ? Math.round(validVals.reduce((a, b) => a + b, 0) / validVals.length) : null;
 
       return {
         qualifier: "DAILY AVERAGE",
-        headlineValue: avg,
+        headlineValue: rawAvg !== null ? this.formatDuration(rawAvg) : "--",
+        rawAvg,
         dateRangeLabel: target.toLocaleDateString("en-US", { month: "long", year: "numeric" }),
         labels,
         tooltipTitles,
@@ -693,43 +825,7 @@ export class HealthView {
       };
     }
 
-    if (scale === "6M") {
-      const end = Math.max(182, totalDays + offset * 182);
-      const start = Math.max(0, end - 182);
-      const slice = this.records.slice(start, end);
-      const weeks = [];
-      const validAll = [];
-
-      for (let i = 0; i < slice.length; i += 7) {
-        const chunk = slice.slice(i, i + 7);
-        const validChunk = chunk.map(getVal).filter(v => v !== null);
-        validAll.push(...validChunk);
-        weeks.push({
-          startDate: chunk[0].date,
-          endDate: chunk[chunk.length - 1].date,
-          avg: validChunk.length
-            ? Math.round(validChunk.reduce((a, b) => a + b, 0) / validChunk.length)
-            : null
-        });
-      }
-
-      const avg = validAll.length
-        ? this.formatDuration(Math.round(validAll.reduce((a, b) => a + b, 0) / validAll.length))
-        : "--";
-
-      return {
-        qualifier: "DAILY AVERAGE",
-        headlineValue: avg,
-        dateRangeLabel: slice.length
-          ? `${this.formatShortDate(slice[0].date)} – ${this.formatShortDate(slice[slice.length - 1].date)}`
-          : "--",
-        labels: weeks.map((w, i) => (i % 4 === 0 ? this.getMonthAbbrev(w.startDate) : "")),
-        tooltipTitles: weeks.map(w => `${this.formatShortDate(w.startDate)} – ${this.formatShortDate(w.endDate)}`),
-        values: weeks.map(w => w.avg)
-      };
-    }
-
-    // Calendar Year view ("Y"): fixed 12 slots Jan..Dec, ignoring blank historical days
+    // Calendar Year view ("Y"): full fixed 12 slots Jan..Dec, ignoring blank historical days
     const targetYear = latestDate.getFullYear() + offset;
     const yearStr = String(targetYear);
     const monthBuckets = Array.from({ length: 12 }, () => []);
@@ -755,13 +851,12 @@ export class HealthView {
     const values = monthBuckets.map(vals =>
       vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null
     );
-    const avg = validYear.length
-      ? this.formatDuration(Math.round(validYear.reduce((a, b) => a + b, 0) / validYear.length))
-      : "--";
+    const rawAvg = validYear.length ? Math.round(validYear.reduce((a, b) => a + b, 0) / validYear.length) : null;
 
     return {
       qualifier: "DAILY AVERAGE",
-      headlineValue: avg,
+      headlineValue: rawAvg !== null ? this.formatDuration(rawAvg) : "--",
+      rawAvg,
       dateRangeLabel: yearStr,
       labels: monthLetters,
       tooltipTitles,
@@ -789,6 +884,7 @@ export class HealthView {
         return {
           qualifier: "ALL-TIME AVG / MO",
           headlineValue: "--",
+          rawAvg: null,
           totalText: "",
           dateRangeLabel: "All Time",
           labels: [],
@@ -827,15 +923,14 @@ export class HealthView {
       }
 
       const totalMins = validVals.reduce((a, b) => a + b, 0);
-      const avg = validVals.length
-        ? this.formatDuration(Math.round(totalMins / validVals.length))
-        : "--";
+      const rawAvg = validVals.length ? Math.round(totalMins / validVals.length) : null;
       const fmtMonthYear = (yr, mo) =>
         new Date(yr, mo - 1, 1).toLocaleDateString("en-US", { month: "short", year: "2-digit" });
 
       return {
         qualifier: "ALL-TIME AVG / MO",
-        headlineValue: avg,
+        headlineValue: rawAvg !== null ? this.formatDuration(rawAvg) : "--",
+        rawAvg,
         totalText: validVals.length ? `${this.formatDuration(totalMins)} total` : "",
         dateRangeLabel: `${fmtMonthYear(startY, startM)} – ${fmtMonthYear(endY, endM)}`,
         labels,
@@ -843,7 +938,7 @@ export class HealthView {
       };
     }
 
-    // Calendar Year view ("Y"): fixed 12 slots Jan..Dec
+    // Calendar Year view ("Y"): full fixed 12 slots Jan..Dec
     const targetYear = anchorYear + offset;
     const yearStr = String(targetYear);
     const monthLetters = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
@@ -867,13 +962,12 @@ export class HealthView {
     }
 
     const totalMins = validVals.reduce((a, b) => a + b, 0);
-    const avg = validVals.length
-      ? this.formatDuration(Math.round(totalMins / validVals.length))
-      : "--";
+    const rawAvg = validVals.length ? Math.round(totalMins / validVals.length) : null;
 
     return {
       qualifier: "MONTHLY AVERAGE",
-      headlineValue: avg,
+      headlineValue: rawAvg !== null ? this.formatDuration(rawAvg) : "--",
+      rawAvg,
       totalText: validVals.length ? `${this.formatDuration(totalMins)} total` : "",
       dateRangeLabel: yearStr,
       labels: monthLetters,
@@ -899,6 +993,7 @@ export class HealthView {
           qualifier: "ALL-TIME TOTAL",
           headlineValue: "--",
           unitLabel: "books",
+          paceText: "",
           dateRangeLabel: "All Time",
           labels: [],
           values: [],
@@ -913,6 +1008,7 @@ export class HealthView {
       const values = [];
       const monthlyAdded = [];
       let running = 0;
+      let loggedMonths = 0;
 
       let y = startY;
       let m = startM;
@@ -924,6 +1020,7 @@ export class HealthView {
         if (byMonth.has(ym)) {
           const added = Math.max(0, Math.round(Number(byMonth.get(ym).books) || 0));
           running += added;
+          loggedMonths += 1;
           values.push(running);
           monthlyAdded.push(added);
         } else {
@@ -945,6 +1042,7 @@ export class HealthView {
         qualifier: "ALL-TIME TOTAL",
         headlineValue: running,
         unitLabel: running === 1 ? "book" : "books",
+        paceText: loggedMonths ? `${(running / loggedMonths).toFixed(1)} / mo` : "",
         dateRangeLabel: `${fmtMonthYear(startY, startM)} – ${fmtMonthYear(endY, endM)}`,
         labels,
         values,
@@ -952,7 +1050,7 @@ export class HealthView {
       };
     }
 
-    // Calendar Year view ("Y"): resets running total to 0 each calendar year
+    // Calendar Year view ("Y"): full fixed 12 slots Jan..Dec, resets each calendar year
     const targetYear = anchorYear + offset;
     const yearStr = String(targetYear);
     const monthLetters = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
@@ -960,7 +1058,7 @@ export class HealthView {
     const values = [];
     const monthlyAdded = [];
     let running = 0;
-    let hasAny = false;
+    let loggedMonths = 0;
 
     for (let m = 1; m <= 12; m++) {
       const ym = `${yearStr}-${String(m).padStart(2, "0")}`;
@@ -970,7 +1068,7 @@ export class HealthView {
       if (byMonth.has(ym)) {
         const added = Math.max(0, Math.round(Number(byMonth.get(ym).books) || 0));
         running += added;
-        hasAny = true;
+        loggedMonths += 1;
         values.push(running);
         monthlyAdded.push(added);
       } else {
@@ -981,8 +1079,9 @@ export class HealthView {
 
     return {
       qualifier: "YEAR TOTAL",
-      headlineValue: hasAny ? running : "--",
-      unitLabel: hasAny && running === 1 ? "book" : "books",
+      headlineValue: loggedMonths ? running : "--",
+      unitLabel: loggedMonths && running === 1 ? "book" : "books",
+      paceText: loggedMonths ? `${(running / loggedMonths).toFixed(1)} / mo` : "",
       dateRangeLabel: yearStr,
       labels: monthLetters,
       tooltipTitles,
@@ -1034,6 +1133,7 @@ export class HealthView {
           ? `${this.formatShortDate(slice[0].date)} – ${this.formatShortDate(slice[slice.length - 1].date)}`
           : "--",
         labels: slice.map(r => this.getWeekdayLetter(r.date)),
+        tooltipTitles: slice.map(r => this.formatShortDate(r.date)),
         values: slice.map(r => r.weight)
       };
     }
@@ -1055,10 +1155,12 @@ export class HealthView {
       });
 
       const labels = [];
+      const tooltipTitles = [];
       const values = [];
       for (let d = 1; d <= daysInMonth; d++) {
         const iso = `${ymPrefix}-${String(d).padStart(2, "0")}`;
         labels.push(d === 1 || d % 5 === 0 ? String(d) : "");
+        tooltipTitles.push(this.formatShortDate(iso));
         values.push(byDate.has(iso) ? byDate.get(iso) : null);
       }
 
@@ -1073,44 +1175,12 @@ export class HealthView {
         ...delta,
         dateRangeLabel: target.toLocaleDateString("en-US", { month: "long", year: "numeric" }),
         labels,
+        tooltipTitles,
         values
       };
     }
 
-    if (scale === "6M") {
-      const end = Math.max(182, totalDays + offset * 182);
-      const start = Math.max(0, end - 182);
-      const slice = this.records.slice(start, end);
-      const validWeights = slice.map(r => r.weight).filter(w => w !== null && w !== undefined);
-      const avg = validWeights.length
-        ? (validWeights.reduce((a, b) => a + b, 0) / validWeights.length).toFixed(1)
-        : "--";
-      const delta = calcDelta(validWeights);
-
-      const weeks = [];
-      for (let i = 0; i < slice.length; i += 7) {
-        const chunk = slice.slice(i, i + 7);
-        const wVals = chunk.map(r => r.weight).filter(w => w !== null && w !== undefined);
-        weeks.push({
-          startDate: chunk[0].date,
-          avg: wVals.length ? Number((wVals.reduce((a, b) => a + b, 0) / wVals.length).toFixed(1)) : null
-        });
-      }
-
-      return {
-        qualifier: "AVERAGE",
-        headlineValue: avg,
-        ...delta,
-        dateRangeLabel: slice.length
-          ? `${this.formatShortDate(slice[0].date)} – ${this.formatShortDate(slice[slice.length - 1].date)}`
-          : "--",
-        labels: weeks.map((w, i) => (i % 4 === 0 ? this.getMonthAbbrev(w.startDate) : "")),
-        values: weeks.map(w => w.avg)
-      };
-    }
-
     if (scale === "ALL") {
-      // Group all valid weight entries by calendar month (YYYY-MM) for a smooth all-time curve
       const byMonth = new Map();
       this.records.forEach(r => {
         if (r.weight !== null && r.weight !== undefined && !isNaN(r.weight)) {
@@ -1181,7 +1251,7 @@ export class HealthView {
       };
     }
 
-    // Calendar Year view ("Y"): fixed 12 slots Jan..Dec
+    // Calendar Year view ("Y"): full fixed 12 slots Jan..Dec
     const targetYear = latestDate.getFullYear() + offset;
     const yearStr = String(targetYear);
     const monthBuckets = Array.from({ length: 12 }, () => []);
@@ -1198,6 +1268,9 @@ export class HealthView {
     });
 
     const monthLetters = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+    const tooltipTitles = Array.from({ length: 12 }, (_, m) =>
+      new Date(targetYear, m, 1).toLocaleDateString("en-US", { month: "short", year: "numeric" })
+    );
     const values = monthBuckets.map(vals =>
       vals.length ? Number((vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1)) : null
     );
@@ -1212,8 +1285,17 @@ export class HealthView {
       ...delta,
       dateRangeLabel: yearStr,
       labels: monthLetters,
+      tooltipTitles,
       values
     };
+  }
+
+  hexToRgba(hex, alpha) {
+    const clean = String(hex || "#ffffff").replace("#", "");
+    const r = parseInt(clean.slice(0, 2), 16) || 255;
+    const g = parseInt(clean.slice(2, 4), 16) || 255;
+    const b = parseInt(clean.slice(4, 6), 16) || 255;
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
   }
 
   drawChart(key, canvasId, type, labels, values, color, unit, opts = {}) {
@@ -1229,6 +1311,23 @@ export class HealthView {
     const isAllTime = Boolean(opts.isAllTime);
     const isFilled = Boolean(opts.fill);
     const beginAtZero = opts.beginAtZero !== undefined ? opts.beginAtZero : !isLine;
+    const lastNonNull = values.reduce((acc, v, i) => (v !== null && v !== undefined ? i : acc), -1);
+
+    // OLED vertical gradient for bars and filled area lines
+    const makeGradient = (chartCtx, topAlpha, botAlpha) => {
+      const grad = chartCtx.createLinearGradient(0, 0, 0, canvas.clientHeight || 128);
+      grad.addColorStop(0, this.hexToRgba(color, topAlpha));
+      grad.addColorStop(1, this.hexToRgba(color, botAlpha));
+      return grad;
+    };
+
+    let bgColor;
+    if (isLine) {
+      bgColor = isFilled ? makeGradient(ctx, 0.28, 0.02) : color;
+    } else {
+      const barGrad = makeGradient(ctx, 0.90, 0.28);
+      bgColor = values.map((_, idx) => (idx === lastNonNull ? color : barGrad));
+    }
 
     // Build clean X-axis tick formatter for All-Time monthly views
     let xTickCallback;
@@ -1256,8 +1355,15 @@ export class HealthView {
       };
     }
 
+    const basePointRadius = isAllTime ? (values.length <= 24 ? 2 : 0) : (values.length > 15 ? 2 : 3);
     const pointRadius = isLine
-      ? (isAllTime ? (isFilled && values.length <= 24 ? 2 : 0) : (values.length > 15 ? 2 : 3.5))
+      ? values.map((v, idx) => (v === null || v === undefined ? 0 : (idx === lastNonNull ? 4.2 : basePointRadius)))
+      : 0;
+    const pointBackgroundColor = isLine
+      ? values.map((_, idx) => (idx === lastNonNull ? "#ffffff" : color))
+      : color;
+    const pointBorderWidth = isLine
+      ? values.map((_, idx) => (idx === lastNonNull ? 2 : 0))
       : 0;
 
     const tooltipCallbacks = {
@@ -1281,24 +1387,52 @@ export class HealthView {
       yTickOpts.precision = opts.yTickPrecision;
     }
 
+    // Inline Chart.js plugin for a subtle dashed average reference line on bar charts
+    const plugins = [];
+    if (!isLine && typeof opts.avgLine === "number" && opts.avgLine > 0) {
+      const avgVal = opts.avgLine;
+      const lineColor = this.hexToRgba(color, 0.45);
+      plugins.push({
+        id: "avgRefLine",
+        afterDatasetsDraw(chart) {
+          const { ctx: c, chartArea, scales } = chart;
+          if (!chartArea || !scales.y) return;
+          const yPos = scales.y.getPixelForValue(avgVal);
+          if (yPos < chartArea.top || yPos > chartArea.bottom) return;
+          c.save();
+          c.beginPath();
+          c.setLineDash([4, 3]);
+          c.strokeStyle = lineColor;
+          c.lineWidth = 1.2;
+          c.moveTo(chartArea.left, yPos);
+          c.lineTo(chartArea.right, yPos);
+          c.stroke();
+          c.restore();
+        }
+      });
+    }
+
     this.charts[key] = new Chart(ctx, {
       type,
+      plugins,
       data: {
         labels,
         datasets: [{
           data: values,
-          backgroundColor: isFilled ? (opts.fillColor || color) : color,
+          backgroundColor: bgColor,
           borderColor: color,
           borderWidth: isLine ? 2.5 : 0,
           fill: isFilled,
           pointRadius,
-          pointHitRadius: isAllTime ? 8 : 5,
-          pointBackgroundColor: color,
+          pointHitRadius: 10,
+          pointBackgroundColor,
+          pointBorderColor: color,
+          pointBorderWidth,
           tension: isAllTime ? 0.35 : 0.3,
           spanGaps: true,
           borderRadius: isLine ? 0 : { topLeft: 4, topRight: 4, bottomLeft: 0, bottomRight: 0 },
           borderSkipped: false,
-          barPercentage: values.length > 20 ? 0.72 : 0.55,
+          barPercentage: values.length > 20 ? 0.72 : 0.56,
           categoryPercentage: 0.85
         }]
       },
@@ -1306,19 +1440,16 @@ export class HealthView {
         responsive: true,
         maintainAspectRatio: false,
         animation: false,
-        ...(typeof opts.onPointFocus === "function" ? {
-          interaction: { mode: "index", intersect: false },
-          onHover: (_ev, elements) => {
-            if (elements && elements.length) opts.onPointFocus(elements[0].index);
-          },
-          onClick: (_ev, elements) => {
-            if (elements && elements.length) opts.onPointFocus(elements[0].index);
-          }
-        } : {}),
+        interaction: {
+          mode: "index",
+          intersect: false
+        },
         plugins: {
           legend: { display: false },
           tooltip: {
             backgroundColor: "#2c2c2e",
+            borderColor: "rgba(255, 255, 255, 0.12)",
+            borderWidth: 1,
             titleColor: "#8e8e93",
             bodyColor: "#ffffff",
             bodyFont: { weight: "700", size: 12 },
