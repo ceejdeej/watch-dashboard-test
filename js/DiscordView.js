@@ -42,8 +42,10 @@ export class DiscordView {
 
     return {
       configured: true,
+      serverName: this.data.serverName || "Discord",
       presenceCount,
       inVoiceCount,
+      vcNames: vcNames.slice(0, 3).join(", "),
       subText
     };
   }
@@ -110,6 +112,22 @@ export class DiscordView {
     const voiceChannels = Array.isArray(this.data.voiceChannels) ? this.data.voiceChannels : [];
     const onlineMembers = Array.isArray(this.data.onlineMembers) ? this.data.onlineMembers : [];
 
+    // Status breakdown counts across online members
+    let activeCount = 0;
+    let idleCount = 0;
+    let dndCount = 0;
+    onlineMembers.forEach(m => {
+      const s = String(m.status || "online").toLowerCase();
+      if (s === "idle") idleCount += 1;
+      else if (s === "dnd") dndCount += 1;
+      else activeCount += 1;
+    });
+
+    // Deduplicate: exclude members already shown in "In Voice" from the list below
+    const nonVcMembers = voiceChannels.length
+      ? onlineMembers.filter(m => !m.channelName)
+      : onlineMembers;
+
     const voiceHtml = voiceChannels.length ? `
       <div class="metric-card" style="margin-bottom: 10px;">
         <div class="card-top">
@@ -152,36 +170,48 @@ export class DiscordView {
       </div>
     ` : "";
 
-    const onlineHtml = onlineMembers.length ? `
-      <div class="metric-card">
-        <div class="card-top">
-          <div class="card-title" style="color: var(--discord);">Online Friends</div>
-          <span class="period-badge">${onlineMembers.length} shown</span>
-        </div>
+    let onlineHtml = "";
+    if (nonVcMembers.length) {
+      onlineHtml = `
+        <div class="metric-card">
+          <div class="card-top">
+            <div class="card-title" style="color: var(--discord);">${voiceChannels.length ? "Also Online" : "Online Friends"}</div>
+            <span class="period-badge">${nonVcMembers.length} shown</span>
+          </div>
 
-        <div class="dc-member-list">
-          ${onlineMembers.map(m => `
-            <div class="dc-member-row">
-              <div class="dc-member-left">
-                <span class="dc-status-dot ${this.getStatusClass(m.status)}"></span>
-                <div class="dc-member-info">
-                  <div class="dc-member-name">${this.escapeHtml(m.username)}</div>
-                  <div class="dc-member-sub">
-                    ${m.game ? this.escapeHtml(m.game) : this.getStatusLabel(m.status)}
+          <div class="dc-member-list">
+            ${nonVcMembers.map(m => `
+              <div class="dc-member-row">
+                <div class="dc-member-left">
+                  <span class="dc-status-dot ${this.getStatusClass(m.status)}"></span>
+                  <div class="dc-member-info">
+                    <div class="dc-member-name">${this.escapeHtml(m.username)}</div>
+                    <div class="dc-member-sub">
+                      ${m.game ? this.escapeHtml(m.game) : this.getStatusLabel(m.status)}
+                    </div>
                   </div>
                 </div>
               </div>
-              ${m.channelName ? `<span class="dc-vc-badge">${this.escapeHtml(m.channelName)}</span>` : ""}
-            </div>
-          `).join("")}
+            `).join("")}
+          </div>
         </div>
+      `;
+    } else if (!voiceChannels.length) {
+      onlineHtml = `
+        <div class="scaffold-card">
+          <div class="scaffold-title" style="color: var(--muted);">Quiet Server</div>
+          <p class="scaffold-desc">No one is online in ${serverName} right now.</p>
+        </div>
+      `;
+    }
+
+    const statusStripHtml = onlineMembers.length ? `
+      <div class="dc-status-strip">
+        <span class="dc-stat-item"><span class="dc-status-dot dc-online"></span>${activeCount} Active</span>
+        <span class="dc-stat-item"><span class="dc-status-dot dc-idle"></span>${idleCount} Idle</span>
+        <span class="dc-stat-item"><span class="dc-status-dot dc-dnd"></span>${dndCount} DND</span>
       </div>
-    ` : `
-      <div class="scaffold-card">
-        <div class="scaffold-title" style="color: var(--muted);">Quiet Server</div>
-        <p class="scaffold-desc">No one is online in ${serverName} right now.</p>
-      </div>
-    `;
+    ` : "";
 
     this.container.innerHTML = `
       <!-- Hero Server Status Card -->
@@ -198,6 +228,7 @@ export class DiscordView {
           <span class="primary-unit">online</span>
           ${inVoiceCount > 0 ? `<span class="delta-pill delta-good">${inVoiceCount} in VC</span>` : `<span class="delta-pill delta-neutral">0 in VC</span>`}
         </div>
+        ${statusStripHtml}
       </div>
 
       ${voiceHtml}

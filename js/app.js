@@ -42,6 +42,14 @@ class DashboardApp {
 
     this.socialTileStorageKey = "cmd_hub_social_tile_v1";
     this.socialTileMode = this.loadSocialTileMode(); // "discord" | "fantasy"
+    this.liveSyncTtlMs = 2 * 60 * 1000; // 2-minute cooldown for auto-syncing live modules
+  }
+
+  needsLiveSync(moduleName) {
+    if (!this.api.isConfigured()) return false;
+    const cached = this.api.getCachedModule(moduleName);
+    if (!cached || !cached.syncedAt) return true;
+    return (Date.now() - cached.syncedAt) >= this.liveSyncTtlMs;
   }
 
   loadSocialTileMode() {
@@ -151,9 +159,82 @@ class DashboardApp {
   }
 
   updateSocialSummaries() {
-    const discordEl = document.getElementById("socialDiscordSummary");
-    if (discordEl && this.views.discord) {
-      discordEl.textContent = this.views.discord.getHubSummary();
+    const dcCard = document.getElementById("socialDiscordCard");
+    const ffCard = document.getElementById("socialFantasyCard");
+
+    const discordWm = `<svg width="74" height="74" fill="currentColor" viewBox="0 0 24 24"><path d="M20.317 4.37a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 00.031.057 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.292.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.01c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.299 12.299 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.028z"/></svg>`;
+    const fantasyWm = `<svg width="74" height="74" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="5.5" transform="rotate(-35 12 12)"/><path stroke-linecap="round" d="M9.5 14.5l5-5M10.5 11.5l2 2M12.5 9.5l2 2"/></svg>`;
+
+    if (dcCard && this.views.discord) {
+      const dc = this.views.discord.getHubTileData();
+      if (dc && dc.configured) {
+        const vcPill = dc.inVoiceCount > 0
+          ? `<span class="tile-vc-pill is-active" style="margin-top:0;"><span class="tile-vc-dot"></span>${dc.inVoiceCount} IN VC</span>`
+          : `<span class="tile-meta">0 in VC</span>`;
+        const footerLine = dc.vcNames
+          ? `In Voice: <span class="soc-wm-em">${this.escapeHtml(dc.vcNames)}</span>`
+          : this.escapeHtml(dc.subText);
+
+        dcCard.innerHTML = `
+          <span class="tile-watermark" style="color: var(--discord);">${discordWm}</span>
+          <div class="tile-head">
+            <span class="tile-kicker" style="color: var(--discord);">DISCORD</span>
+            ${vcPill}
+          </div>
+          <div class="soc-wm-hero">
+            <span class="tile-hero-num">${dc.presenceCount}</span>
+            <span class="tile-hero-unit">online · ${this.escapeHtml(dc.serverName || "Discord")}</span>
+          </div>
+          <div class="soc-wm-foot">${footerLine}</div>
+        `;
+      } else {
+        dcCard.innerHTML = `
+          <span class="tile-watermark" style="color: var(--discord);">${discordWm}</span>
+          <div class="tile-head">
+            <span class="tile-kicker" style="color: var(--discord);">DISCORD</span>
+            <span class="tile-meta">${dc && dc.configured === false ? "Setup" : "Live"}</span>
+          </div>
+          <div class="soc-wm-hero">
+            <span class="tile-hero-num is-day">Discord</span>
+          </div>
+          <div class="soc-wm-foot">${dc && dc.configured === false ? "Add DISCORD_GUILD_ID in Code.gs" : "Tap to check who's online"}</div>
+        `;
+      }
+    }
+
+    if (ffCard && this.views.fantasy) {
+      const ff = this.views.fantasy.getHubTileData();
+      if (ff) {
+        const myProb = Math.max(0, Math.min(100, ff.winProb));
+        const oppProb = 100 - myProb;
+        ffCard.innerHTML = `
+          <span class="tile-watermark" style="color: var(--blue);">${fantasyWm}</span>
+          <div class="tile-head">
+            <span class="tile-kicker" style="color: var(--blue);">FANTASY</span>
+            <span class="tile-meta">${ff.week ? `WEEK ${ff.week}` : "ESPN"}</span>
+          </div>
+          <div class="soc-wm-ff-body">
+            <div class="tile-hero-num is-day">${ff.myScore.toFixed(1)} <span class="tile-hero-denom">– ${ff.oppScore.toFixed(1)}</span></div>
+            <div class="tile-hero-sub">Proj <span class="tile-proj-val">${ff.myProj.toFixed(1)} – ${ff.oppProj.toFixed(1)}</span></div>
+          </div>
+          <div class="tile-win-bar" style="margin-top: 8px;">
+            <div class="tile-win-me" style="width: ${myProb}%;"></div>
+            <div class="tile-win-opp" style="width: ${oppProb}%;"></div>
+          </div>
+        `;
+      } else {
+        ffCard.innerHTML = `
+          <span class="tile-watermark" style="color: var(--blue);">${fantasyWm}</span>
+          <div class="tile-head">
+            <span class="tile-kicker" style="color: var(--blue);">FANTASY</span>
+            <span class="tile-meta">ESPN</span>
+          </div>
+          <div class="soc-wm-hero">
+            <span class="tile-hero-num is-day">Matchups</span>
+          </div>
+          <div class="soc-wm-foot">Tap to load live scores &amp; standings</div>
+        `;
+      }
     }
   }
 
@@ -379,7 +460,7 @@ class DashboardApp {
     this.views[moduleName].setData(result.data);
     this.updateTileSyncLabel(moduleName, result.syncedAt);
     this.renderHubTiles();
-    if (moduleName === "discord") {
+    if (moduleName === "discord" || moduleName === "fantasy") {
       this.updateSocialSummaries();
     }
 
@@ -456,7 +537,7 @@ class DashboardApp {
       if (socialView) socialView.classList.remove("hidden");
       backBtn.classList.remove("hidden");
       this.updateSocialSummaries();
-      if (this.api.isConfigured()) {
+      if (this.needsLiveSync("discord")) {
         await this.syncModule("discord");
       }
       return;
@@ -472,13 +553,10 @@ class DashboardApp {
         this.setBadge(t, "badge-ok");
       }
 
-      // Stocks, Fantasy & Discord always live-sync; Health & Exercise sync only if not yet cached
-      if (
-        route === "stocks" ||
-        route === "fantasy" ||
-        route === "discord" ||
-        (!cached && this.api.isConfigured())
-      ) {
+      // Live modules (Stocks, Fantasy, Discord) respect a 2-minute auto-sync cooldown;
+      // Health & Exercise sync only if not yet cached. Manual Refresh always forces a fetch.
+      const isLiveRoute = route === "stocks" || route === "fantasy" || route === "discord";
+      if ((isLiveRoute && this.needsLiveSync(route)) || (!cached && this.api.isConfigured())) {
         await this.syncModule(route);
       }
     }
