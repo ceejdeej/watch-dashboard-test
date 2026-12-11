@@ -76,7 +76,8 @@ Health and Exercise boot instantly from cache and only fetch if uncached or when
 
 Stocks, Fantasy, and Discord auto-sync when opened subject to a 2-minute TTL cooldown (liveSyncTtlMs in js/app.js) to avoid redundant fetches; manual Refresh always forces a live fetch. Social sub-hub also refreshes Discord's live online/VC summary on open (respecting the same 2m TTL).
 
-Landing Hub Background Auto-Sync (autoSyncHubWidgets() on boot, return to Hub, visibilitychange wake, and Social swap — never touches Health/Exercise, deduplicates in-flight fetches, and pulses per-tile "Syncing…"):
+Landing Hub Background Auto-Sync (autoSyncHubWidgets() on boot, return to Hub, visibilitychange wake, and Social swap — leaves Exercise manual-refresh, deduplicates in-flight fetches, and pulses per-tile "Syncing…"):
+- Health: Auto-syncs silently once per calendar day (local date) when cached sync is from a prior day (15m retry backoff on offline failure).
 - Stocks (Option A): Auto-syncs during US market hours (Mon–Fri 9:25 AM–4:15 PM ET) with a 2m TTL, plus one post-close catch-up sync if cached before the most recent 4:15 PM ET close.
 - Discord: Auto-syncs with a 2m TTL whenever the Hub Social banner is in Discord mode.
 - Fantasy (Option A): Auto-syncs with a 2m TTL only when the Hub Social banner is in Fantasy mode AND either an NFL game window is active (Sep–Jan: Sun 12:55–11:45 PM, Mon/Thu 7:55–11:45 PM, Dec/Jan Sat 12:55–11:45 PM ET) or one post-game final-score catch-up is needed.
@@ -95,7 +96,7 @@ Apple Watch Ultra 3-First Ergonomics:
 Landing Hub (#hubView): Asymmetric Bento layout in Style B (module-tinted frosted glass + colored top-edge sheen + inline colored SVG title icons, no corner watermarks):
 - Top wide banner: Exercise 5/3/1 cycle progress (Day X/Y · ON PACE or +Xd, progress bar).
 - Middle twin cards (Y-aligned hero numbers AND aligned horizontal dividers):
-  - Health: Rolling 30-day daily step average on top; 30-day weight trend (delta, latest weight, and lightweight inline SVG sparkline) below.
+  - Health: Latest logged Health row date in header; rolling 30-day daily step average (steps / day · 30D) on top; 30-day weight trend (↘/↗ delta · 30D, latest weight, and lightweight inline SVG sparkline) below.
   - Stocks: Giant portfolio Day % hero (no $ amounts exposed) with last-synced timestamp in header; top 3 holdings sorted by portfolio size (weightPct) with daily-move colored size bars below.
 - Bottom wide banner: Swappable Social tile (icon-only Discord/Fantasy indicator + "SOCIAL" label + last-synced timestamp beside ⇄ FF / ⇄ DC swap toggle persisted in cmd_hub_social_tile_v1).
 

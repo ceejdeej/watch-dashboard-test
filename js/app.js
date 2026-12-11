@@ -45,6 +45,7 @@ class DashboardApp {
     this.liveSyncTtlMs = 2 * 60 * 1000; // 2-minute cooldown for auto-syncing live modules
     this.inflightSyncs = new Map(); // Deduplicates concurrent fetches per module
     this.syncingModules = new Set(); // Tracks modules currently refreshing for tile status
+    this.lastHealthAutoAttempt = 0; // Prevents rapid retries if offline during daily sync
   }
 
   needsLiveSync(moduleName) {
@@ -166,10 +167,31 @@ class DashboardApp {
   }
 
   /**
-   * Silently refreshes eligible live widgets on the Hub without touching Health/Exercise.
+   * Once-daily silent auto-sync for Health on Hub (Exercise stays manual).
+   * Fires if Health hasn't synced yet today (local calendar day), with a 15m backoff on failures.
+   */
+  shouldAutoSyncHealthOnHub(now = new Date()) {
+    if (!this.api.isConfigured()) return false;
+    if (this.lastHealthAutoAttempt && (now.getTime() - this.lastHealthAutoAttempt) < 15 * 60 * 1000) {
+      return false;
+    }
+    const cached = this.api.getCachedModule("health");
+    if (!cached || !cached.syncedAt) return true;
+    const syncedDate = new Date(cached.syncedAt);
+    return syncedDate.toDateString() !== now.toDateString();
+  }
+
+  /**
+   * Silently refreshes eligible Hub widgets (Health once daily, Stocks in market hours,
+   * active Social mode on 2m TTL / NFL windows) while leaving Exercise manual.
    */
   autoSyncHubWidgets() {
     if (!this.api.isConfigured() || this.activeRoute !== "hub") return;
+
+    if (this.shouldAutoSyncHealthOnHub()) {
+      this.lastHealthAutoAttempt = Date.now();
+      this.syncModule("health", { silent: true });
+    }
 
     if (this.shouldAutoSyncStocksOnHub()) {
       this.syncModule("stocks", { silent: true });
@@ -489,7 +511,7 @@ class DashboardApp {
 
       if (h && h.latestWeight) {
         const trendHtml = h.weightDeltaNum
-          ? `<div class="hub-wt-trend ${h.weightDeltaClass}">${h.weightDeltaArrow} ${h.weightDeltaNum} <span class="hub-wt-unit">lb</span></div>`
+          ? `<div class="hub-wt-trend ${h.weightDeltaClass}">${h.weightDeltaArrow} ${h.weightDeltaNum} <span class="hub-wt-unit">lb</span><span class="hub-wt-tag">· 30D</span></div>`
           : `<div class="hub-wt-trend is-neutral">${h.latestWeight} <span class="hub-wt-unit">lb</span></div>`;
         const sparkColor = h.weightDeltaClass === "is-good"
           ? "#30d158"
@@ -509,16 +531,20 @@ class DashboardApp {
         `;
       }
 
+      const healthDateHtml = this.syncingModules.has("health")
+        ? `<span class="tile-ts is-syncing">Syncing…</span>`
+        : (h && h.latestDateLabel ? `<span class="tile-ts">${this.escapeHtml(h.latestDateLabel)}</span>` : "");
+
       healthTile.innerHTML = `
         <div class="tile-head">
           <span class="tile-kicker is-inline" style="color: var(--orange);">
             <span class="tile-title-icon">${titleIcons.health}</span>HEALTH
           </span>
-          <span class="tile-meta">30D</span>
+          ${healthDateHtml}
         </div>
         <div class="hub-hero-center">
           <div class="hub-big-num">${stepsVal}</div>
-          <div class="hub-big-sub">steps / day</div>
+          <div class="hub-big-sub">steps / day <span class="hub-sub-dot">·</span> 30D</div>
         </div>
         ${weightSectionHtml}
       `;

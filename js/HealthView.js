@@ -57,6 +57,7 @@ export class HealthView {
     const latestDate = this.parseLocalDate(latestRec.date);
     const ymPrefix = latestRec.date.slice(0, 7);
     const monthAbbrev = latestDate.toLocaleDateString("en-US", { month: "short" });
+    const latestDateLabel = latestDate.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
     // Rolling 30-day daily step average
     const stepsCutoffMs = latestDate.getTime() - 29 * 86400000;
@@ -105,6 +106,7 @@ export class HealthView {
 
     return {
       monthAbbrev,
+      latestDateLabel,
       avgSteps,
       latestWeight,
       weightDeltaText,
