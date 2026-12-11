@@ -10,7 +10,7 @@ Stack: Vanilla HTML / CSS / native ES Modules at repo root (index.html, styles.c
 
 Target Device: Apple Watch Ultra 3 & iPhone (OLED true black #000000, Style B frosted-glass Asymmetric Bento Hub, route ambient tints, no build step, animation: false on charts).
 
-Landing Hub: Top Exercise 5/3/1 cycle banner, middle twin Health (30d steps avg + 30d weight sparkline) & Stocks (Day % + top 3 holdings by portfolio size) cards with Y-aligned hero numbers and dividers, and bottom swappable Social (Discord/Fantasy) banner.
+Landing Hub: Top Exercise 5/3/1 cycle banner, middle twin Health (30d steps avg + 30d weight sparkline) & Stocks (Day % + last-synced timestamp + top 3 holdings by portfolio size) cards with Y-aligned hero numbers and dividers, and bottom swappable Social (Discord/Fantasy, icon-only + timestamp) banner. Hub silently auto-syncs Stocks (US market hours + post-close catch-up), Discord (when active), and Fantasy (when active during NFL game windows + final-score catch-up) with a 2-minute TTL while keeping Health & Exercise manual-refresh.
 
 Modules:
 

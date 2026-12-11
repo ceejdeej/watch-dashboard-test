@@ -43,6 +43,8 @@ class DashboardApp {
     this.socialTileStorageKey = "cmd_hub_social_tile_v1";
     this.socialTileMode = this.loadSocialTileMode(); // "discord" | "fantasy"
     this.liveSyncTtlMs = 2 * 60 * 1000; // 2-minute cooldown for auto-syncing live modules
+    this.inflightSyncs = new Map(); // Deduplicates concurrent fetches per module
+    this.syncingModules = new Set(); // Tracks modules currently refreshing for tile status
   }
 
   needsLiveSync(moduleName) {
@@ -50,6 +52,153 @@ class DashboardApp {
     const cached = this.api.getCachedModule(moduleName);
     if (!cached || !cached.syncedAt) return true;
     return (Date.now() - cached.syncedAt) >= this.liveSyncTtlMs;
+  }
+
+  /**
+   * Returns current date/time parts in US Eastern Time (America/New_York),
+   * automatically accounting for EST/EDT daylight saving transitions.
+   */
+  getEasternParts(date = new Date()) {
+    const fmt = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      weekday: "short",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      hour12: false
+    });
+    const parts = {};
+    fmt.formatToParts(date).forEach(p => {
+      if (p.type !== "literal") parts[p.type] = p.value;
+    });
+    const dayMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+    const hour = Number(parts.hour) % 24;
+    const minute = Number(parts.minute);
+    return {
+      year: Number(parts.year),
+      month: Number(parts.month),
+      day: Number(parts.day),
+      dow: dayMap[parts.weekday] ?? 0,
+      hour,
+      minute,
+      mins: hour * 60 + minute,
+      dayKey: `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`
+    };
+  }
+
+  /**
+   * Option A (Stocks): Auto-sync on Hub during US market hours (Mon-Fri 9:25 AM - 4:15 PM ET),
+   * or once after the most recent 4:15 PM ET close if cache predates that close.
+   */
+  shouldAutoSyncStocksOnHub(now = new Date()) {
+    if (!this.needsLiveSync("stocks")) return false;
+    const cached = this.api.getCachedModule("stocks");
+    if (!cached || !cached.syncedAt) return true;
+
+    const etNow = this.getEasternParts(now);
+    const etSync = this.getEasternParts(new Date(cached.syncedAt));
+    const isWeekday = etNow.dow >= 1 && etNow.dow <= 5;
+    const OPEN_MINS = 9 * 60 + 25;   // 9:25 AM ET
+    const CLOSE_MINS = 16 * 60 + 15; // 4:15 PM ET (allows 15m Google Finance settle)
+
+    if (isWeekday && etNow.mins >= OPEN_MINS && etNow.mins <= CLOSE_MINS) {
+      return true;
+    }
+
+    // Determine the most recent completed trading day's YYYY-MM-DD in ET
+    let lastCloseDayKey = etNow.dayKey;
+    if (!isWeekday || etNow.mins < OPEN_MINS) {
+      const probe = new Date(now.getTime());
+      for (let i = 0; i < 4; i++) {
+        probe.setDate(probe.getDate() - 1);
+        const p = this.getEasternParts(probe);
+        if (p.dow >= 1 && p.dow <= 5) {
+          lastCloseDayKey = p.dayKey;
+          break;
+        }
+      }
+    }
+
+    // One-time post-close catch-up if cached quote is older than that session's close
+    if (etSync.dayKey < lastCloseDayKey) return true;
+    if (etSync.dayKey === lastCloseDayKey && etSync.mins < CLOSE_MINS) return true;
+    return false;
+  }
+
+  isInNflGameWindow(et) {
+    const inSeason = et.month >= 9 || et.month <= 1; // Sep - Jan
+    if (!inSeason) return false;
+    const SUN_SAT_START = 12 * 60 + 55; // 12:55 PM ET
+    const PRIME_START = 19 * 60 + 55;   // 7:55 PM ET
+    const NIGHT_END = 23 * 60 + 45;     // 11:45 PM ET
+
+    if (et.dow === 0) return et.mins >= SUN_SAT_START && et.mins <= NIGHT_END;
+    if (et.dow === 1 || et.dow === 4) return et.mins >= PRIME_START && et.mins <= NIGHT_END;
+    if (et.dow === 6 && (et.month === 12 || et.month === 1)) {
+      return et.mins >= SUN_SAT_START && et.mins <= NIGHT_END;
+    }
+    return false;
+  }
+
+  /**
+   * Option A (Fantasy): Only auto-sync on Hub when Social tile is set to Fantasy AND
+   * either an NFL game window is active or we need one final post-game catch-up sync.
+   */
+  shouldAutoSyncFantasyOnHub(now = new Date()) {
+    if (this.socialTileMode !== "fantasy") return false;
+    if (!this.needsLiveSync("fantasy")) return false;
+
+    const etNow = this.getEasternParts(now);
+    const inSeason = etNow.month >= 9 || etNow.month <= 1;
+    if (!inSeason) return false;
+
+    const cached = this.api.getCachedModule("fantasy");
+    if (this.isInNflGameWindow(etNow)) return true;
+
+    // One-time final-score catch-up if last sync occurred during an active game window
+    if (cached && cached.syncedAt) {
+      const etSync = this.getEasternParts(new Date(cached.syncedAt));
+      if (this.isInNflGameWindow(etSync)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Silently refreshes eligible live widgets on the Hub without touching Health/Exercise.
+   */
+  autoSyncHubWidgets() {
+    if (!this.api.isConfigured() || this.activeRoute !== "hub") return;
+
+    if (this.shouldAutoSyncStocksOnHub()) {
+      this.syncModule("stocks", { silent: true });
+    }
+
+    if (this.socialTileMode === "discord" && this.needsLiveSync("discord")) {
+      this.syncModule("discord", { silent: true });
+    } else if (this.shouldAutoSyncFantasyOnHub()) {
+      this.syncModule("fantasy", { silent: true });
+    }
+  }
+
+  formatSyncTimestamp(syncedAt) {
+    if (!syncedAt) return "";
+    const d = new Date(syncedAt);
+    if (isNaN(d.getTime())) return "";
+    const isToday = d.toDateString() === new Date().toDateString();
+    return isToday
+      ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+      : d.toLocaleDateString([], { month: "short", day: "numeric" });
+  }
+
+  renderModuleTimestampHtml(moduleName) {
+    if (this.syncingModules.has(moduleName)) {
+      return `<span class="tile-ts is-syncing">Syncing…</span>`;
+    }
+    const cached = this.api.getCachedModule(moduleName);
+    const label = cached && cached.syncedAt ? this.formatSyncTimestamp(cached.syncedAt) : "";
+    return label ? `<span class="tile-ts">${this.escapeHtml(label)}</span>` : "";
   }
 
   loadSocialTileMode() {
@@ -87,6 +236,7 @@ class DashboardApp {
     document.body.dataset.route = this.activeRoute;
     this.bindEvents();
     this.hydrateFromCache();
+    this.autoSyncHubWidgets();
   }
 
   bindEvents() {
@@ -116,6 +266,12 @@ class DashboardApp {
             if (route) this.navigate(route);
           }
         });
+      }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && this.activeRoute === "hub") {
+        this.autoSyncHubWidgets();
       }
     });
   }
@@ -167,6 +323,7 @@ class DashboardApp {
 
     if (dcCard && this.views.discord) {
       const dc = this.views.discord.getHubTileData();
+      const dcTs = this.renderModuleTimestampHtml("discord");
       if (dc && dc.configured) {
         const vcPill = dc.inVoiceCount > 0
           ? `<span class="tile-vc-pill is-active" style="margin-top:0;"><span class="tile-vc-dot"></span>${dc.inVoiceCount} IN VC</span>`
@@ -185,7 +342,10 @@ class DashboardApp {
             <span class="tile-hero-num">${dc.presenceCount}</span>
             <span class="tile-hero-unit">online · ${this.escapeHtml(dc.serverName || "Discord")}</span>
           </div>
-          <div class="soc-wm-foot">${footerLine}</div>
+          <div class="soc-wm-foot-row">
+            <span class="soc-wm-foot-text">${footerLine}</span>
+            ${dcTs}
+          </div>
         `;
       } else {
         dcCard.innerHTML = `
@@ -197,21 +357,26 @@ class DashboardApp {
           <div class="soc-wm-hero">
             <span class="tile-hero-num is-day">Discord</span>
           </div>
-          <div class="soc-wm-foot">${dc && dc.configured === false ? "Add DISCORD_GUILD_ID in Code.gs" : "Tap to check who's online"}</div>
+          <div class="soc-wm-foot-row">
+            <span class="soc-wm-foot-text">${dc && dc.configured === false ? "Add DISCORD_GUILD_ID in Code.gs" : "Tap to check who's online"}</span>
+            ${dcTs}
+          </div>
         `;
       }
     }
 
     if (ffCard && this.views.fantasy) {
       const ff = this.views.fantasy.getHubTileData();
+      const ffTs = this.renderModuleTimestampHtml("fantasy");
       if (ff) {
         const myProb = Math.max(0, Math.min(100, ff.winProb));
         const oppProb = 100 - myProb;
+        const wkMeta = ff.week ? `<span class="tile-meta">${ffTs ? "· " : ""}WK ${ff.week}</span>` : (!ffTs ? `<span class="tile-meta">ESPN</span>` : "");
         ffCard.innerHTML = `
           <span class="tile-watermark" style="color: var(--blue);">${fantasyWm}</span>
           <div class="tile-head">
             <span class="tile-kicker" style="color: var(--blue);">FANTASY</span>
-            <span class="tile-meta">${ff.week ? `WEEK ${ff.week}` : "ESPN"}</span>
+            <span class="soc-head-meta">${ffTs}${wkMeta}</span>
           </div>
           <div class="soc-wm-ff-body">
             <div class="tile-hero-num is-day">${ff.myScore.toFixed(1)} <span class="tile-hero-denom">– ${ff.oppScore.toFixed(1)}</span></div>
@@ -227,7 +392,7 @@ class DashboardApp {
           <span class="tile-watermark" style="color: var(--blue);">${fantasyWm}</span>
           <div class="tile-head">
             <span class="tile-kicker" style="color: var(--blue);">FANTASY</span>
-            <span class="tile-meta">ESPN</span>
+            <span class="soc-head-meta">${ffTs || `<span class="tile-meta">ESPN</span>`}</span>
           </div>
           <div class="soc-wm-hero">
             <span class="tile-hero-num is-day">Matchups</span>
@@ -396,12 +561,13 @@ class DashboardApp {
         </div>
       `;
 
+      const stkTs = this.renderModuleTimestampHtml("stocks");
       stkTile.innerHTML = `
         <div class="tile-head">
           <span class="tile-kicker is-inline" style="color: var(--purple);">
             <span class="tile-title-icon">${titleIcons.stocks}</span>STOCKS
           </span>
-          <span class="tile-meta">DAY</span>
+          ${stkTs}
         </div>
         <div class="hub-hero-center">
           <div class="hub-big-num is-pct ${pctCls}">${pctText}</div>
@@ -471,12 +637,16 @@ class DashboardApp {
         }
       }
 
+      const socTs = this.renderModuleTimestampHtml(isDc ? "discord" : "fantasy");
       socTile.innerHTML = `
         <div class="tile-head">
           <span class="tile-kicker is-inline" style="color: ${accent};">
             <span class="tile-title-icon">${isDc ? titleIcons.discord : titleIcons.fantasy}</span>SOCIAL
           </span>
-          <button type="button" data-swap-social class="tile-swap-btn" aria-label="Switch Social tile preview">${isDc ? "⇄ FF" : "⇄ DC"}</button>
+          <div class="hub-soc-head-right">
+            ${socTs}
+            <button type="button" data-swap-social class="tile-swap-btn" aria-label="Switch Social tile preview">${isDc ? "⇄ FF" : "⇄ DC"}</button>
+          </div>
         </div>
         ${bodyHtml}
       `;
@@ -488,6 +658,7 @@ class DashboardApp {
           this.socialTileMode = this.socialTileMode === "discord" ? "fantasy" : "discord";
           this.saveSocialTileMode();
           this.renderHubTiles();
+          this.autoSyncHubWidgets();
         });
       }
     }
@@ -519,22 +690,68 @@ class DashboardApp {
   /**
    * Fetches a single module on demand, updates cache & tile timestamp,
    * and re-renders that module if currently active.
+   * Deduplicates concurrent in-flight fetches; silent background syncs keep
+   * the top header badge quiet and show a subtle per-tile "Syncing…" state.
    */
-  async syncModule(moduleName) {
+  async syncModule(moduleName, { silent = false } = {}) {
     if (!this.views[moduleName]) return;
 
-    if (this.api.isConfigured()) {
+    if (this.inflightSyncs.has(moduleName)) {
+      if (!silent && this.api.isConfigured()) {
+        this.setBadge("Syncing...", "badge-sync");
+      }
+      const sharedResult = await this.inflightSyncs.get(moduleName);
+      if (!silent && sharedResult) {
+        this.applyBadgeFromResult(sharedResult);
+      }
+      if (this.activeRoute === moduleName) {
+        this.views[moduleName].render();
+      }
+      return sharedResult;
+    }
+
+    if (!silent && this.api.isConfigured()) {
       this.setBadge("Syncing...", "badge-sync");
     }
 
-    const result = await this.api.fetchModule(moduleName);
-    this.views[moduleName].setData(result.data);
-    this.updateTileSyncLabel(moduleName, result.syncedAt);
+    this.syncingModules.add(moduleName);
     this.renderHubTiles();
     if (moduleName === "discord" || moduleName === "fantasy") {
       this.updateSocialSummaries();
     }
 
+    const promise = (async () => {
+      try {
+        const result = await this.api.fetchModule(moduleName);
+        this.views[moduleName].setData(result.data);
+        this.updateTileSyncLabel(moduleName, result.syncedAt);
+        return result;
+      } finally {
+        this.syncingModules.delete(moduleName);
+        this.inflightSyncs.delete(moduleName);
+      }
+    })();
+
+    this.inflightSyncs.set(moduleName, promise);
+    const result = await promise;
+
+    this.renderHubTiles();
+    if (moduleName === "discord" || moduleName === "fantasy") {
+      this.updateSocialSummaries();
+    }
+
+    if (!silent) {
+      this.applyBadgeFromResult(result);
+    }
+
+    if (this.activeRoute === moduleName) {
+      this.views[moduleName].render();
+    }
+
+    return result;
+  }
+
+  applyBadgeFromResult(result) {
     const timeStr = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     if (result.source === "live") {
       this.setBadge(timeStr, "badge-ok");
@@ -544,10 +761,6 @@ class DashboardApp {
       this.setBadge(`Err: ${result.error || "Sync Failed"}`, "badge-err");
     } else {
       this.setBadge("Preview", "");
-    }
-
-    if (this.activeRoute === moduleName) {
-      this.views[moduleName].render();
     }
   }
 
@@ -601,6 +814,7 @@ class DashboardApp {
       this.renderHubTiles();
       hubView.classList.remove("hidden");
       backBtn.classList.add("hidden");
+      this.autoSyncHubWidgets();
       return;
     }
 
