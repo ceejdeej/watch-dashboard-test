@@ -263,7 +263,7 @@ export class ApiClient {
 
   buildFallbackModule(moduleName) {
     if (moduleName === "health") {
-      const health = [];
+      const daily = [];
       const today = new Date();
       for (let i = 364; i >= 0; i--) {
         const d = new Date(today);
@@ -273,15 +273,38 @@ export class ApiClient {
         const baseSteps = isWeekend ? 9400 : 7600;
         const wave = Math.sin(i / 6) * 1800 + Math.cos(i / 2.5) * 1200;
 
-        health.push({
+        // Leave older days blank (null) to mirror pre-tracking history
+        const screenTimeMinutes = i <= 120
+          ? Math.max(75, Math.round((isWeekend ? 235 : 185) + Math.sin(i / 5) * 40 + Math.cos(i / 2.3) * 25))
+          : null;
+
+        daily.push({
           date: iso,
           steps: Math.max(2400, Math.round(baseSteps + wave)),
           activeEnergy: Math.max(320, Math.round(580 + Math.sin(i / 4) * 140)),
           exerciseMinutes: Math.max(15, Math.round(45 + Math.cos(i / 3) * 20)),
-          weight: Number((184.5 - ((364 - i) * 0.012) + Math.sin(i / 5) * 0.6).toFixed(1))
+          weight: Number((184.5 - ((364 - i) * 0.012) + Math.sin(i / 5) * 0.6).toFixed(1)),
+          screenTimeMinutes
         });
       }
-      return health;
+
+      const reading = [];
+      const curYear = today.getFullYear();
+      const curMonth = today.getMonth();
+      const bookPattern = [2, 1, 2, 1, 3, 1, 2, 0, 2, 1, 2, 2, 1, 2, 1, 3, 2, 1];
+      for (let mOff = 17; mOff >= 0; mOff--) {
+        const md = new Date(curYear, curMonth - mOff, 1);
+        const ym = `${md.getFullYear()}-${String(md.getMonth() + 1).padStart(2, "0")}`;
+        const idx = 17 - mOff;
+        const readingMinutes = Math.max(240, Math.round(660 + Math.sin(idx / 2.2) * 220 + (idx % 3) * 45));
+        reading.push({
+          month: ym,
+          readingMinutes,
+          books: bookPattern[idx % bookPattern.length]
+        });
+      }
+
+      return { daily, reading };
     }
 
     if (moduleName === "exercise") {

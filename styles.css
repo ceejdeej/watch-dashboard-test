@@ -411,6 +411,37 @@ line-height: 1.45;
 }
 
 /* =========================================================
+HEALTH VIEW (BODY | MIND SUB-TABS)
+========================================================= */
+.hlth-subtabs {
+display: grid;
+grid-template-columns: repeat(2, 1fr);
+gap: 5px;
+margin-bottom: 10px;
+background: var(--surface);
+border: 1px solid var(--border);
+border-radius: 12px;
+padding: 4px;
+}
+
+.hlth-tab-btn {
+appearance: none;
+border: none;
+background: transparent;
+color: var(--muted);
+font-size: 12px;
+font-weight: 700;
+padding: 7px 4px;
+border-radius: 8px;
+cursor: pointer;
+}
+
+.hlth-tab-btn.active {
+background: var(--orange);
+color: #000000;
+}
+
+/* =========================================================
 EXERCISE VIEW (5/3/1 WORKOUT & CYCLE PROGRESS)
 ========================================================= */
 .ex-subtabs {
