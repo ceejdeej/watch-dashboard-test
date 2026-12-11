@@ -852,6 +852,64 @@ background: var(--orange);
 color: #000000;
 }
 
+.hlth-card-head {
+display: flex;
+align-items: flex-start;
+justify-content: space-between;
+gap: 8px;
+margin-bottom: 10px;
+}
+
+.hlth-head-left {
+min-width: 0;
+flex: 1;
+}
+
+.hlth-title-row {
+display: flex;
+align-items: center;
+gap: 6px;
+min-width: 0;
+}
+
+.hlth-head-right {
+display: flex;
+flex-direction: column;
+align-items: flex-end;
+gap: 6px;
+flex-shrink: 0;
+}
+
+.hlth-date-nav {
+display: inline-flex;
+align-items: center;
+gap: 5px;
+}
+
+.hlth-nav-btn {
+width: 21px;
+height: 21px;
+border-radius: 50%;
+border: 1px solid rgba(255, 255, 255, 0.09);
+background: rgba(255, 255, 255, 0.06);
+color: var(--text);
+display: inline-flex;
+align-items: center;
+justify-content: center;
+cursor: pointer;
+touch-action: manipulation;
+}
+
+.hlth-nav-btn:disabled {
+opacity: 0.28;
+cursor: default;
+}
+
+.segmented.is-compact .scale-tab {
+padding: 3.5px 6px;
+font-size: 10px;
+}
+
 /* =========================================================
 EXERCISE VIEW (5/3/1 WORKOUT & CYCLE PROGRESS)
 ========================================================= */

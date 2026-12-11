@@ -141,25 +141,27 @@ export class HealthView {
   }
 
   mountLayout() {
-    const scaleControlsHtml = (title, scales, defaultScale) => `
-      <div class="inline-controls">
-        <div class="segmented" role="tablist" aria-label="${title} Timescale">
-          ${scales.map(s => `
-            <button data-scale="${s}" class="scale-tab ${s === defaultScale ? "active" : ""}">${s === "ALL" ? "All" : s}</button>
-          `).join("")}
-        </div>
-        <div class="inline-nav">
-          <button data-shift="-1" class="icon-nav-btn prev-period-btn" aria-label="Previous period">
-            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-            </svg>
-          </button>
-          <button data-shift="1" class="icon-nav-btn next-period-btn" aria-label="Next period" disabled>
-            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-            </svg>
-          </button>
-        </div>
+    const dateNavHtml = (dateId) => `
+      <div class="hlth-date-nav">
+        <button data-shift="-1" class="hlth-nav-btn prev-period-btn" aria-label="Previous period">
+          <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+        <span id="${dateId}" class="period-badge">--</span>
+        <button data-shift="1" class="hlth-nav-btn next-period-btn" aria-label="Next period" disabled>
+          <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+    `;
+
+    const scalePillsHtml = (title, scales, defaultScale, compact = false) => `
+      <div class="segmented ${compact ? "is-compact" : ""}" role="tablist" aria-label="${title} Timescale">
+        ${scales.map(s => `
+          <button data-scale="${s}" class="scale-tab ${s === defaultScale ? "active" : ""}">${s === "ALL" ? "All" : s}</button>
+        `).join("")}
       </div>
     `;
 
@@ -191,21 +193,22 @@ export class HealthView {
 
         <!-- Unified Activity Card -->
         <div class="metric-card swipeable-card" data-metric="activity" style="margin-bottom: 10px;">
-          <div class="card-top">
-            <div id="activityTitle" class="card-title" style="color: var(--orange);">Steps</div>
-            <span id="activityDateRange" class="period-badge">--</span>
-          </div>
-
-          <div class="summary-row-split">
-            <div class="summary-block">
-              <div id="activityQualifier" class="qualifier">DAILY AVERAGE</div>
+          <div class="hlth-card-head">
+            <div class="hlth-head-left">
+              <div class="hlth-title-row">
+                <div id="activityTitle" class="card-title" style="color: var(--orange);">Steps</div>
+                <span id="activityDeltaBadge" class="delta-pill hidden"></span>
+              </div>
+              <div id="activityQualifier" class="qualifier" style="margin-top: 4px;">DAILY AVERAGE</div>
               <div class="primary-row">
                 <span id="activityPrimaryValue" class="primary-val">--</span>
                 <span id="activityPrimaryUnit" class="primary-unit">steps</span>
-                <span id="activityDeltaBadge" class="delta-pill hidden"></span>
               </div>
             </div>
-            ${scaleControlsHtml("Activity", ["W", "M", "Y"], "W")}
+            <div class="hlth-head-right">
+              ${dateNavHtml("activityDateRange")}
+              ${scalePillsHtml("Activity", ["W", "M", "Y"], "W")}
+            </div>
           </div>
 
           <div class="chart-wrap">
@@ -215,21 +218,22 @@ export class HealthView {
 
         <!-- Dedicated Weight Card -->
         <div class="metric-card swipeable-card" data-metric="weight">
-          <div class="card-top">
-            <div class="card-title" style="color: var(--purple);">Weight</div>
-            <span id="weightDateRange" class="period-badge">--</span>
-          </div>
-
-          <div class="summary-row-split">
-            <div class="summary-block">
-              <div id="weightQualifier" class="qualifier">LATEST</div>
+          <div class="hlth-card-head">
+            <div class="hlth-head-left">
+              <div class="hlth-title-row">
+                <div class="card-title" style="color: var(--purple);">Weight</div>
+                <span id="weightDeltaBadge" class="delta-pill hidden"></span>
+              </div>
+              <div id="weightQualifier" class="qualifier" style="margin-top: 4px;">LATEST</div>
               <div class="primary-row">
                 <span id="weightPrimaryValue" class="primary-val">--</span>
                 <span class="primary-unit">lbs</span>
-                <span id="weightDeltaBadge" class="delta-pill hidden"></span>
               </div>
             </div>
-            ${scaleControlsHtml("Weight", ["W", "M", "Y", "ALL"], "W")}
+            <div class="hlth-head-right">
+              ${dateNavHtml("weightDateRange")}
+              ${scalePillsHtml("Weight", ["W", "M", "Y", "ALL"], "W", true)}
+            </div>
           </div>
 
           <div class="chart-wrap">
@@ -242,20 +246,21 @@ export class HealthView {
       <div id="healthMindPanel" class="${this.activeTab === "mind" ? "" : "hidden"}">
         <!-- Screen Time Card -->
         <div class="metric-card swipeable-card" data-metric="screenTime" style="margin-bottom: 10px;">
-          <div class="card-top">
-            <div class="card-title" style="color: var(--blue);">Screen Time</div>
-            <span id="screenTimeDateRange" class="period-badge">--</span>
-          </div>
-
-          <div class="summary-row-split">
-            <div class="summary-block">
-              <div id="screenTimeQualifier" class="qualifier">DAILY AVERAGE</div>
-              <div class="primary-row">
-                <span id="screenTimePrimaryValue" class="primary-val">--</span>
+          <div class="hlth-card-head">
+            <div class="hlth-head-left">
+              <div class="hlth-title-row">
+                <div class="card-title" style="color: var(--blue);">Screen Time</div>
                 <span id="screenTimeDeltaBadge" class="delta-pill hidden"></span>
               </div>
+              <div id="screenTimeQualifier" class="qualifier" style="margin-top: 4px;">DAILY AVERAGE</div>
+              <div class="primary-row">
+                <span id="screenTimePrimaryValue" class="primary-val">--</span>
+              </div>
             </div>
-            ${scaleControlsHtml("Screen Time", ["W", "M", "Y"], "W")}
+            <div class="hlth-head-right">
+              ${dateNavHtml("screenTimeDateRange")}
+              ${scalePillsHtml("Screen Time", ["W", "M", "Y"], "W")}
+            </div>
           </div>
 
           <div class="chart-wrap">
@@ -265,10 +270,10 @@ export class HealthView {
 
         <!-- Unified Reading Card (Books | Time) -->
         <div class="metric-card swipeable-card" data-metric="reading">
-          <div class="card-top">
-            <div class="hlth-read-head">
+          <div class="card-top" style="margin-bottom: 6px;">
+            <div class="hlth-title-row">
               <div id="readingTitle" class="card-title" style="color: var(--green);">Reading</div>
-              <span id="readingDateRange" class="period-badge">--</span>
+              <span id="readingBadge" class="delta-pill hidden"></span>
             </div>
             <div class="hlth-mini-toggle" role="tablist" aria-label="Reading Metric">
               <button type="button" data-reading-mode="books" class="hlth-mini-btn active-books">Books</button>
@@ -276,16 +281,18 @@ export class HealthView {
             </div>
           </div>
 
-          <div class="summary-row-split">
-            <div class="summary-block">
+          <div class="hlth-card-head">
+            <div class="hlth-head-left">
               <div id="readingQualifier" class="qualifier">YEAR TOTAL</div>
               <div class="primary-row">
                 <span id="readingPrimaryValue" class="primary-val">--</span>
                 <span id="readingPrimaryUnit" class="primary-unit">books</span>
-                <span id="readingBadge" class="delta-pill hidden"></span>
               </div>
             </div>
-            ${scaleControlsHtml("Reading", ["Y", "ALL"], "Y")}
+            <div class="hlth-head-right">
+              ${dateNavHtml("readingDateRange")}
+              ${scalePillsHtml("Reading", ["Y", "ALL"], "Y")}
+            </div>
           </div>
 
           <div class="chart-wrap">
@@ -655,7 +662,7 @@ export class HealthView {
         headlineValue: slice.length ? avg : "--",
         rawAvg: slice.length ? avg : null,
         dateRangeLabel: slice.length
-          ? `${this.formatShortDate(slice[0].date)} – ${this.formatShortDate(slice[slice.length - 1].date)}`
+          ? this.formatCompactRange(slice[0].date, slice[slice.length - 1].date)
           : "--",
         labels: slice.map(r => this.getWeekdayLetter(r.date)),
         tooltipTitles: slice.map(r => this.formatShortDate(r.date)),
@@ -698,7 +705,7 @@ export class HealthView {
         qualifier: "DAILY AVERAGE",
         headlineValue: avg !== null ? avg : "--",
         rawAvg: avg,
-        dateRangeLabel: target.toLocaleDateString("en-US", { month: "long", year: "numeric" }),
+        dateRangeLabel: target.toLocaleDateString("en-US", { month: "short", year: "numeric" }),
         labels,
         tooltipTitles,
         values
@@ -775,7 +782,7 @@ export class HealthView {
         headlineValue: rawAvg !== null ? this.formatDuration(rawAvg) : "--",
         rawAvg,
         dateRangeLabel: slice.length
-          ? `${this.formatShortDate(slice[0].date)} – ${this.formatShortDate(slice[slice.length - 1].date)}`
+          ? this.formatCompactRange(slice[0].date, slice[slice.length - 1].date)
           : "--",
         labels: slice.map(r => this.getWeekdayLetter(r.date)),
         tooltipTitles: slice.map(r => this.formatShortDate(r.date)),
@@ -818,7 +825,7 @@ export class HealthView {
         qualifier: "DAILY AVERAGE",
         headlineValue: rawAvg !== null ? this.formatDuration(rawAvg) : "--",
         rawAvg,
-        dateRangeLabel: target.toLocaleDateString("en-US", { month: "long", year: "numeric" }),
+        dateRangeLabel: target.toLocaleDateString("en-US", { month: "short", year: "numeric" }),
         labels,
         tooltipTitles,
         values
@@ -1130,7 +1137,7 @@ export class HealthView {
         headlineValue: latestW,
         ...delta,
         dateRangeLabel: slice.length
-          ? `${this.formatShortDate(slice[0].date)} – ${this.formatShortDate(slice[slice.length - 1].date)}`
+          ? this.formatCompactRange(slice[0].date, slice[slice.length - 1].date)
           : "--",
         labels: slice.map(r => this.getWeekdayLetter(r.date)),
         tooltipTitles: slice.map(r => this.formatShortDate(r.date)),
@@ -1173,7 +1180,7 @@ export class HealthView {
         qualifier: "AVERAGE",
         headlineValue: avg,
         ...delta,
-        dateRangeLabel: target.toLocaleDateString("en-US", { month: "long", year: "numeric" }),
+        dateRangeLabel: target.toLocaleDateString("en-US", { month: "short", year: "numeric" }),
         labels,
         tooltipTitles,
         values
@@ -1515,6 +1522,16 @@ export class HealthView {
 
   formatShortDate(iso) {
     return this.parseLocalDate(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  }
+
+  formatCompactRange(startIso, endIso) {
+    const s = this.parseLocalDate(startIso);
+    const e = this.parseLocalDate(endIso);
+    if (s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear()) {
+      const mon = s.toLocaleDateString("en-US", { month: "short" });
+      return `${mon} ${s.getDate()}–${e.getDate()}`;
+    }
+    return `${this.formatShortDate(startIso)}–${this.formatShortDate(endIso)}`;
   }
 
   getWeekdayLetter(iso) {
