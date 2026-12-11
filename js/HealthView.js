@@ -58,10 +58,14 @@ export class HealthView {
     const ymPrefix = latestRec.date.slice(0, 7);
     const monthAbbrev = latestDate.toLocaleDateString("en-US", { month: "short" });
 
-    // Current calendar month's daily step average
-    const monthRecs = this.records.filter(r => r.date.startsWith(ymPrefix));
-    const avgSteps = monthRecs.length
-      ? Math.round(monthRecs.reduce((s, r) => s + (Number(r.steps) || 0), 0) / monthRecs.length)
+    // Rolling 30-day daily step average
+    const stepsCutoffMs = latestDate.getTime() - 29 * 86400000;
+    const recentStepRecs = this.records.filter(r => {
+      const d = this.parseLocalDate(r.date);
+      return d.getTime() >= stepsCutoffMs && r.steps !== null && r.steps !== undefined && !isNaN(Number(r.steps));
+    });
+    const avgSteps = recentStepRecs.length
+      ? Math.round(recentStepRecs.reduce((s, r) => s + (Number(r.steps) || 0), 0) / recentStepRecs.length)
       : Math.round(Number(latestRec.steps) || 0);
 
     // Latest weight + 30-day weight trend delta
@@ -71,21 +75,29 @@ export class HealthView {
 
     let latestWeight = null;
     let weightDeltaText = "";
+    let weightDeltaNum = "";
+    let weightDeltaArrow = "";
     let weightDeltaClass = "";
+    let weightSeries = [];
 
     if (validWeights.length) {
       const lastW = validWeights[validWeights.length - 1];
       latestWeight = lastW.weight.toFixed(1);
       const cutoffMs = lastW.date.getTime() - 30 * 86400000;
       const inWindow = validWeights.filter(w => w.date.getTime() >= cutoffMs);
+      weightSeries = inWindow.map(w => w.weight);
       const baseW = inWindow.length >= 2 ? inWindow[0] : (validWeights.length >= 2 ? validWeights[0] : null);
       if (baseW && baseW !== lastW) {
         const diff = Number((lastW.weight - baseW.weight).toFixed(1));
         if (diff === 0) {
+          weightDeltaNum = "0.0";
+          weightDeltaArrow = "→";
           weightDeltaText = "0.0 lb";
           weightDeltaClass = "is-neutral";
         } else {
-          weightDeltaText = `${diff > 0 ? "+" : ""}${diff.toFixed(1)} lb`;
+          weightDeltaNum = `${diff > 0 ? "+" : ""}${diff.toFixed(1)}`;
+          weightDeltaArrow = diff < 0 ? "↘" : "↗";
+          weightDeltaText = `${weightDeltaNum} lb`;
           weightDeltaClass = diff < 0 ? "is-good" : "is-warn";
         }
       }
@@ -96,7 +108,10 @@ export class HealthView {
       avgSteps,
       latestWeight,
       weightDeltaText,
-      weightDeltaClass
+      weightDeltaNum,
+      weightDeltaArrow,
+      weightDeltaClass,
+      weightSeries
     };
   }
 

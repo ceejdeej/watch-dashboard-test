@@ -101,25 +101,55 @@ export class StocksView {
       : null;
 
     const seen = new Set();
-    const pool = [];
+    const holdingPool = [];
     this.holdings.forEach(h => {
       if (!h || !h.ticker || h.ticker === "CASH" || h.changePct === null || h.changePct === undefined) return;
       seen.add(h.ticker);
-      pool.push({ ticker: h.ticker, changePct: Number(h.changePct) });
+      const weight = Number(h.weightPct || 0);
+      const value = Number(h.value || 0);
+      holdingPool.push({
+        ticker: h.ticker,
+        changePct: Number(h.changePct),
+        sizeMetric: weight > 0 ? weight : value,
+        weightPct: weight
+      });
     });
 
-    if (pool.length < 3) {
+    // Sort holdings largest-first by portfolio size
+    holdingPool.sort((a, b) => b.sizeMetric - a.sizeMetric);
+    const top = holdingPool.slice(0, 3);
+
+    // Fallback to watchlist only if fewer than 3 holdings exist
+    if (top.length < 3) {
       this.watchlist.forEach(w => {
+        if (top.length >= 3) return;
         if (!w || !w.ticker || seen.has(w.ticker) || w.changePct === null || w.changePct === undefined) return;
         seen.add(w.ticker);
-        pool.push({ ticker: w.ticker, changePct: Number(w.changePct) });
+        top.push({
+          ticker: w.ticker,
+          changePct: Number(w.changePct),
+          sizeMetric: 0,
+          weightPct: 0
+        });
       });
     }
 
-    pool.sort((a, b) => Math.abs(b.changePct) - Math.abs(a.changePct));
+    const maxSize = Math.max(...top.map(item => item.sizeMetric), 0);
+    const movers = top.map(item => {
+      const barPct = maxSize > 0 && item.sizeMetric > 0
+        ? Math.min(100, Math.max(14, Math.round((item.sizeMetric / maxSize) * 96)))
+        : 32;
+      return {
+        ticker: item.ticker,
+        changePct: item.changePct,
+        weightPct: item.weightPct,
+        barPct
+      };
+    });
+
     return {
       dayPct,
-      movers: pool.slice(0, 3)
+      movers
     };
   }
 

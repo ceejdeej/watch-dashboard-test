@@ -1,31 +1,31 @@
 Personal Command Hub — Agent Instructions (AGENTS.md)
 
-This repository contains a personal, Apple Watch-first web dashboard hosted on GitHub Pages and backed by a Google Sheet (Dashboard_Master) via a Google Apps Script Web App (backend/Code.gs).
+This repository contains a personal, Apple Watch Ultra 3-first web dashboard hosted on GitHub Pages and backed by a Google Sheet (Dashboard_Master) via a Google Apps Script Web App (backend/Code.gs).
 
 Read this file first before making any edits.
 
 1. Architecture & File Map
 
-Zero build step—pure static HTML, CSS, and native ES Modules (type="module").
+Zero build step—pure static HTML, CSS, and native ES Modules (type="module"). Frontend files live at the repository root:
 
-dashboard/
-  index.html            # Shell, Chart.js 4.4.3 CDN, 2x2 Hub grid, ES module entrypoint
-  styles.css            # OLED true-black theme & all module styles
+./
+  index.html            # Shell, Chart.js 4.4.3 CDN, Asymmetric Bento Hub, Social sub-hub, ES module entrypoint
+  styles.css            # OLED true-black theme, route ambient tints, Style B frosted Bento Hub, & all module styles
   js/
-    app.js              # DashboardApp controller: routing, per-module cache, header/sync UI
+    app.js              # DashboardApp controller: routing, per-module cache + 2m live-sync TTL, Hub & Social renderers, header/sync UI
     ApiClient.js        # Apps Script GET client, localStorage cache, preview fallbacks, direct NFL scoreboard fallback
-    HealthView.js       # Body (Steps, Active Energy, Exercise Minutes, Weight) & Mind (Screen Time, Reading Time, cumulative Books Completed) charts
-    ExerciseView.js     # 5/3/1 Workout calculator (Week/Lift selectors, BW offset, assistance) & Cycle Progress charts
-    StocksView.js       # Portfolio & Watchlist (dollar balances hidden by default, auto-relock on leave)
+    HealthView.js       # Body (3-metric switcher STEPS/ENERGY/ACTIVE + Weight) & Mind (Screen Time + unified Reading Books/Time)
+    ExerciseView.js     # 5/3/1 Workout calculator (collapsible warm-ups, compact assistance) & Progress (TM switcher, Last 10/All, Cycle Deviation)
+    StocksView.js       # Portfolio hero (discreet eye-slash privacy lock, auto-relock on leave) & inline Holdings | Watchlist card
     FantasyView.js      # ESPN Fantasy Football (Hero matchup + win prob, Matchup/League/Scores/Standings tabs; inside Social)
-    DiscordView.js      # Live Discord Server Widget presence (active Voice Channels & online/idle/DND friends; inside Social)
+    DiscordView.js      # Live Discord Server Widget presence (Active/Idle/DND strip, active Voice Channels, deduplicated Also Online; inside Social)
 backend/
-  Code.gs               # Google Apps Script backend (must be manually pasted & redeployed as a new version in Apps Script)
+  Code.gs               # Google Apps Script backend (gitignored locally; must be manually pasted & redeployed as a new version in Apps Script)
 
 
 2. Google Sheet (Dashboard_Master) Schemas
 
-Any changes to sheet columns must stay in sync between backend/Code.gs, dashboard/js/ApiClient.js (fallback data), and the corresponding view.
+Any changes to sheet columns must stay in sync between backend/Code.gs, js/ApiClient.js (fallback data), and the corresponding view.
 
 Health: Date | Steps | ActiveEnergy | ExerciseMinutes | Weight | ScreenTimeMinutes | UpdatedAt
 
@@ -41,17 +41,18 @@ Exercise: Day | Title | Type | Name | Weight | SetsReps | BW
 
 Type = "Main" sets the primary lift 1RM (Weight) and optional bodyweight (BW). Frontend computes 90% Training Max rounded to nearest 2.5 lbs (MROUND 2.5) and subtracts BW only for bodyweight lifts (Pull-Ups, Dips, Chin-Ups, etc.).
 
-Type = "Assist" rows become individual assistance cards.
+Type = "Assist" rows become individual assistance cards/rows.
 
 Cycles: Date | PullUpsTM | DipsTM | TargetDays
 
-Tracks 5/3/1 cycle start dates, Training Maxes, and target length (default 21 days) for Cycle Deviation charts.
+Tracks 5/3/1 cycle start dates, Training Maxes, and target length (default 21 days) for Cycle Deviation charts and the Hub Exercise banner.
 
 Stocks: Type | Ticker | Label | Shares | Price | ChangePct
 
 Powered by GOOGLEFINANCE formulas. Type is Holding (or Position) or Watchlist.
 
 ErrorLog: Timestamp | Endpoint | Message (auto-created by Code.gs).
+
 
 3. Data Flow, Auth & Caching Rules
 
@@ -71,9 +72,9 @@ discord → { configured, serverName, presenceCount, inVoiceCount, voiceChannels
 
 Caching (localStorage prefix cmd_hub_cache_v1_):
 
-Health and Exercise boot instantly from cache and only fetch if uncached or when the user taps Refresh.
+Health and Exercise boot instantly from cache and only fetch if uncached or when the user taps Refresh (Refresh on Hub syncs Health & Exercise; Refresh inside a module syncs that module; Refresh on Social syncs Discord).
 
-Stocks, Fantasy, and Discord always live-sync when opened (Social sub-hub also refreshes Discord's live online/VC summary on open).
+Stocks, Fantasy, and Discord auto-sync when opened subject to a 2-minute TTL cooldown (liveSyncTtlMs in js/app.js) to avoid redundant fetches; manual Refresh always forces a live fetch. Social sub-hub also refreshes Discord's live online/VC summary on open (respecting the same 2m TTL).
 
 ApiClient.hydrateNflScoreboardIfNeeded() provides a direct CORS fallback to ESPN's public NFL scoreboard if Apps Script's shared IPs are rate-limited.
 
@@ -81,22 +82,40 @@ Apple Shortcuts (POST /exec):
 
 Daily automation / manual Watch sync sends { key, date, steps, activeEnergy, exerciseMinutes, weight, screenTimeMinutes } (or { key, rows: [...] }).
 
-4. Design & Engineering Guardrails
 
-Apple Watch-First Ergonomics: Keep the landing page a clean 2×2 Hub grid (Health, Exercise, Stocks, Social — where Social is an expandable sub-hub housing Discord, Fantasy, and future social/feed apps). Prefer compact 2-tab pill toggles (like Workout | Progress) over long vertical scrolls.
+4. UI Architecture & Engineering Guardrails
 
-OLED True-Black Palette: Background #000000, cards #1c1c1e, borders/controls #2c2c2e, muted text #8e8e93, accents --orange (#ff9f0a), --red (#ff375f), --green (#30d158), --blue (#0a84ff), --purple (#bf5af2).
+Apple Watch Ultra 3-First Ergonomics:
+
+Landing Hub (#hubView): Asymmetric Bento layout in Style B (module-tinted frosted glass + colored top-edge sheen + inline colored SVG title icons, no corner watermarks):
+- Top wide banner: Exercise 5/3/1 cycle progress (Day X/Y · ON PACE or +Xd, progress bar).
+- Middle twin cards (Y-aligned hero numbers AND aligned horizontal dividers):
+  - Health: Rolling 30-day daily step average on top; 30-day weight trend (delta, latest weight, and lightweight inline SVG sparkline) below.
+  - Stocks: Giant portfolio Day % hero (no $ amounts exposed) on top; top 3 holdings sorted by portfolio size (weightPct) with daily-move colored size bars below.
+- Bottom wide banner: Swappable Social tile (icon-only Discord/Fantasy indicator + "SOCIAL" label + ⇄ FF / ⇄ DC swap toggle persisted in cmd_hub_social_tile_v1).
+
+Module Conventions:
+- Health (Body | Mind): Keep compact 2-card layouts per sub-tab, right-stacked controls (‹ Date Range › over W/M/Y or W/M/Y/All or Y/All), full calendar periods plotted, floating tap tooltips (no permanent callout boxes), and inline dashed average lines on bar charts.
+- Exercise (Workout | Progress): Read-only gym reference (no rest timers or tap checkboxes), collapsible warm-up sets (collapsed by default), compact unified Assistance card, and Last 10 | All toggle on Progress.
+- Stocks: Discreet circular eye-slash privacy toggle via delegated listener on this.container (never tappable dot placeholders), inline Holdings | Watchlist pill toggle inside the list card, dollar balances hidden by default (valuesVisible = false) and auto-relocked on hide().
+- Social Sub-Hub: Expandable Watermark Hero cards housing Discord, Fantasy, and future social/feed apps.
+
+OLED True-Black Palette & Ambient Tints:
+- Background #000000, elevated cards #1b1b1e → #131316, borders/controls #2c2c30, muted text #8e8e93.
+- Accents: --orange (#ff9f0a), --red (#ff375f), --green (#30d158), --blue (#0a84ff), --purple (#bf5af2), --discord (#5865f2).
+- document.body.dataset.route drives the subtle top radial ambient glow (body::before) and route-matched .page-title color.
 
 Watch Performance: Always set animation: false on Chart.js instances and destroy previous chart instances before re-rendering.
 
-Privacy: Keep StocksView dollar balances hidden by default (valuesVisible = false) and auto-relock on hide(). Never commit real SECRET_KEY, ESPN_LEAGUE_ID, ESPN_S2, ESPN_SWID, or DISCORD_GUILD_ID values into backend/Code.gs.
+Privacy & Security: Never commit real SECRET_KEY, ESPN_LEAGUE_ID, ESPN_S2, ESPN_SWID, or DISCORD_GUILD_ID values (backend/Code.gs is gitignored).
 
 No Browser Popups: Never use alert(), confirm(), or prompt().
 
 No Build Tooling: Do not introduce npm, Vite, React, Tailwind CLI, or bundlers unless explicitly requested.
 
+
 5. Deployment Reminders
 
-Frontend (dashboard/): Commit and push to GitHub Pages.
+Frontend (root index.html, styles.css, js/): Commit and push to GitHub Pages.
 
-Backend (backend/Code.gs): Remind the user to paste updated code into the Apps Script editor (preserving their SECRET_KEY and ESPN cookies at the top) and deploy via Deploy → Manage deployments → Edit → New version.
+Backend (backend/Code.gs): Only needed if backend/Code.gs changes—remind the user to paste updated code into the Apps Script editor (preserving SECRET_KEY, ESPN_*, and DISCORD_GUILD_ID at the top) and deploy via Deploy → Manage deployments → Edit → New version.

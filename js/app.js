@@ -238,77 +238,128 @@ class DashboardApp {
     }
   }
 
+  buildMiniSparklineSvg(values, strokeColor) {
+    if (!Array.isArray(values) || values.length < 2) return "";
+    const w = 100;
+    const h = 24;
+    const padY = 3.5;
+    const padX = 2.5;
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    const span = max - min || 1;
+    const stepX = (w - padX * 2) / (values.length - 1);
+
+    const pts = values.map((v, i) => {
+      const x = padX + i * stepX;
+      const norm = (v - min) / span;
+      const y = h - padY - norm * (h - padY * 2);
+      return [Number(x.toFixed(1)), Number(y.toFixed(1))];
+    });
+
+    const lineD = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p[0]},${p[1]}`).join(" ");
+    const areaD = `${lineD} L${pts[pts.length - 1][0]},${h} L${pts[0][0]},${h} Z`;
+    const last = pts[pts.length - 1];
+
+    return `
+      <svg class="hub-wt-spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="hubWtSparkGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.34" />
+            <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0.02" />
+          </linearGradient>
+        </defs>
+        <path d="${areaD}" fill="url(#hubWtSparkGrad)" />
+        <path d="${lineD}" fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+        <ellipse cx="${last[0]}" cy="${last[1]}" rx="2.1" ry="2.6" fill="${strokeColor}" />
+      </svg>
+    `;
+  }
+
   renderHubTiles() {
-    const wmIcons = {
-      health: `<svg width="72" height="72" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`,
-      exercise: `<svg width="72" height="72" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>`,
-      stocks: `<svg width="70" height="70" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8"/><path stroke-linecap="round" stroke-linejoin="round" d="M17 7h4v4"/></svg>`,
-      discord: `<svg width="70" height="70" fill="currentColor" viewBox="0 0 24 24"><path d="M20.317 4.37a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 00.031.057 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.292.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.01c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.299 12.299 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.028z"/></svg>`,
-      fantasy: `<svg width="70" height="70" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="5.5" transform="rotate(-35 12 12)"/><path stroke-linecap="round" d="M9.5 14.5l5-5M10.5 11.5l2 2M12.5 9.5l2 2"/></svg>`
+    const titleIcons = {
+      exercise: `<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>`,
+      health: `<svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`,
+      stocks: `<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8"/><path stroke-linecap="round" stroke-linejoin="round" d="M17 7h4v4"/></svg>`,
+      discord: `<svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M20.317 4.37a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 00.031.057 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.292.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.01c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.299 12.299 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.028z"/></svg>`,
+      fantasy: `<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="5.5" transform="rotate(-35 12 12)"/><path stroke-linecap="round" d="M9.5 14.5l5-5M10.5 11.5l2 2M12.5 9.5l2 2"/></svg>`
     };
 
-    // 1. HEALTH TILE
-    const healthTile = document.getElementById("hubHealthTile");
-    if (healthTile) {
-      const h = this.views.health.getHubTileData();
-      const monthLabel = h ? `${h.monthAbbrev.toUpperCase()} AVG` : "STEPS";
-      const stepsVal = h ? h.avgSteps.toLocaleString() : "--";
-      const weightHtml = h && h.latestWeight ? `
-        <div class="tile-divider-row">
-          <span class="tile-wt-val">${h.latestWeight} <span class="tile-wt-unit">lb</span></span>
-          ${h.weightDeltaText ? `
-            <div class="tile-wt-right">
-              <div class="tile-wt-delta ${h.weightDeltaClass}">${h.weightDeltaText}</div>
-              <div class="tile-wt-period">past 30d</div>
-            </div>
-          ` : ""}
-        </div>
-      ` : `<div class="tile-divider-row"><span class="tile-meta">Steps &amp; vitals</span></div>`;
-
-      healthTile.innerHTML = `
-        <span class="tile-watermark" style="color: var(--orange);">${wmIcons.health}</span>
-        <div class="tile-head">
-          <span class="tile-kicker" style="color: var(--orange);">HEALTH</span>
-          <span class="tile-meta">${monthLabel}</span>
-        </div>
-        <div class="tile-hero-wrap">
-          <div class="tile-hero-num">${stepsVal}<span class="tile-hero-unit"> steps / day</span></div>
-        </div>
-        ${weightHtml}
-      `;
-    }
-
-    // 2. EXERCISE TILE
+    // 1. TOP WIDE EXERCISE BANNER
     const exTile = document.getElementById("hubExerciseTile");
     if (exTile) {
       const ex = this.views.exercise.getHubTileData();
       const cycleState = ex ? ex.state : "onpace";
       exTile.dataset.cycleState = cycleState;
       const barColor = cycleState === "late" ? "var(--red)" : (cycleState === "warn" ? "var(--orange)" : "var(--green)");
-      const badgeCls = cycleState === "late" ? "is-late" : (cycleState === "warn" ? "is-warn" : "is-good");
+      const statusHtml = ex
+        ? `<span class="hub-ex-status" style="color: ${barColor};">Day ${ex.dayNum}/${ex.targetDays} · ${ex.badgeText}</span>`
+        : `<span class="tile-meta">Tap to view lifts</span>`;
 
       exTile.innerHTML = `
-        <span class="tile-watermark" style="color: ${barColor};">${wmIcons.exercise}</span>
         <div class="tile-head">
-          <span class="tile-kicker" style="color: var(--green);">EXERCISE</span>
-          ${ex ? `<span class="tile-pill ${badgeCls}">${ex.badgeText}</span>` : `<span class="tile-meta">5/3/1</span>`}
+          <span class="tile-kicker is-inline" style="color: ${barColor};">
+            <span class="tile-title-icon">${titleIcons.exercise}</span>EXERCISE · 5/3/1
+          </span>
+          ${statusHtml}
         </div>
-        <div class="tile-hero-wrap">
-          ${ex ? `
-            <div class="tile-hero-num is-day">Day ${ex.dayNum}<span class="tile-hero-denom"> / ${ex.targetDays}</span></div>
-            <div class="tile-hero-sub">${ex.avgDevText}</div>
-          ` : `
-            <div class="tile-hero-num is-day">5/3/1</div>
-            <div class="tile-hero-sub">Tap to view lifts</div>
-          `}
-        </div>
-        <div class="tile-prog-track">
+        <div class="tile-prog-track is-banner">
           <div class="tile-prog-fill" style="width: ${ex ? ex.pct : 0}%; background: ${barColor};"></div>
         </div>
       `;
     }
 
-    // 3. STOCKS TILE
+    // 2. MIDDLE-LEFT HEALTH TILE (30d Steps Avg + 30d Weight Trend)
+    const healthTile = document.getElementById("hubHealthTile");
+    if (healthTile) {
+      const h = this.views.health.getHubTileData();
+      const stepsVal = h ? h.avgSteps.toLocaleString() : "--";
+      let weightSectionHtml = `
+        <div class="hub-mid-section">
+          <div class="hub-sub-head">
+            <span class="hub-sub-kicker">WEIGHT</span>
+          </div>
+          <div class="tile-meta" style="margin-top: 4px;">No recent data</div>
+        </div>
+      `;
+
+      if (h && h.latestWeight) {
+        const trendHtml = h.weightDeltaNum
+          ? `<div class="hub-wt-trend ${h.weightDeltaClass}">${h.weightDeltaArrow} ${h.weightDeltaNum} <span class="hub-wt-unit">lb</span></div>`
+          : `<div class="hub-wt-trend is-neutral">${h.latestWeight} <span class="hub-wt-unit">lb</span></div>`;
+        const sparkColor = h.weightDeltaClass === "is-good"
+          ? "#30d158"
+          : (h.weightDeltaClass === "is-warn" ? "#ff375f" : "#ff9f0a");
+        const sparkSvg = this.buildMiniSparklineSvg(h.weightSeries, sparkColor);
+        weightSectionHtml = `
+          <div class="hub-mid-section hub-wt-section">
+            <div>
+              <div class="hub-sub-head">
+                <span class="hub-sub-kicker">WEIGHT</span>
+                <span class="hub-sub-val">${h.latestWeight} lb</span>
+              </div>
+              ${trendHtml}
+            </div>
+            ${sparkSvg}
+          </div>
+        `;
+      }
+
+      healthTile.innerHTML = `
+        <div class="tile-head">
+          <span class="tile-kicker is-inline" style="color: var(--orange);">
+            <span class="tile-title-icon">${titleIcons.health}</span>HEALTH
+          </span>
+          <span class="tile-meta">30D</span>
+        </div>
+        <div class="hub-hero-center">
+          <div class="hub-big-num">${stepsVal}</div>
+          <div class="hub-big-sub">steps / day</div>
+        </div>
+        ${weightSectionHtml}
+      `;
+    }
+
+    // 3. MIDDLE-RIGHT STOCKS TILE (Giant Day % + Top 3 Holdings by Size %)
     const stkTile = document.getElementById("hubStocksTile");
     if (stkTile) {
       const stk = this.views.stocks.getHubTileData();
@@ -319,33 +370,47 @@ class DashboardApp {
         pctCls = stk.dayPct >= 0 ? "is-good" : "is-warn";
       }
 
-      const moversHtml = stk && stk.movers.length ? `
-        <div class="tile-movers">
+      const holdingsVisualHtml = stk && stk.movers.length ? `
+        <div class="hub-mid-section hub-stk-bars">
           ${stk.movers.map(m => {
             const sign = m.changePct >= 0 ? "+" : "";
-            const cls = m.changePct >= 0 ? "is-good" : "is-warn";
+            const isUp = m.changePct >= 0;
+            const cls = isUp ? "is-good" : "is-warn";
+            const fillColor = isUp ? "var(--green)" : "var(--red)";
             return `
-              <div class="tile-mover-row">
-                <span class="tile-mover-tkr">${this.escapeHtml(m.ticker)}</span>
-                <span class="tile-mover-chg ${cls}">${sign}${m.changePct.toFixed(2)}%</span>
+              <div class="hub-stk-item">
+                <div class="hub-stk-row">
+                  <span class="hub-stk-tkr">${this.escapeHtml(m.ticker)}</span>
+                  <span class="hub-stk-chg ${cls}">${sign}${m.changePct.toFixed(1)}%</span>
+                </div>
+                <div class="hub-stk-track">
+                  <div class="hub-stk-fill" style="width: ${m.barPct}%; background: ${fillColor};"></div>
+                </div>
               </div>
             `;
           }).join("")}
         </div>
-      ` : `<div class="tile-movers"><span class="tile-meta">Tap to load quotes</span></div>`;
+      ` : `
+        <div class="hub-mid-section">
+          <div class="tile-meta">Tap to load quotes</div>
+        </div>
+      `;
 
       stkTile.innerHTML = `
-        <span class="tile-watermark" style="color: var(--purple);">${wmIcons.stocks}</span>
         <div class="tile-head">
-          <span class="tile-kicker" style="color: var(--purple);">STOCKS</span>
-          <span class="tile-meta">TODAY</span>
+          <span class="tile-kicker is-inline" style="color: var(--purple);">
+            <span class="tile-title-icon">${titleIcons.stocks}</span>STOCKS
+          </span>
+          <span class="tile-meta">DAY</span>
         </div>
-        <div class="tile-hero-num is-pct ${pctCls}">${pctText}</div>
-        ${moversHtml}
+        <div class="hub-hero-center">
+          <div class="hub-big-num is-pct ${pctCls}">${pctText}</div>
+        </div>
+        ${holdingsVisualHtml}
       `;
     }
 
-    // 4. SOCIAL TILE (Swappable Discord <-> Fantasy)
+    // 4. BOTTOM WIDE SOCIAL BANNER (Swappable Discord <-> Fantasy; icon indicates mode)
     const socTile = document.getElementById("hubSocialTile");
     if (socTile) {
       const isDc = this.socialTileMode === "discord";
@@ -356,23 +421,29 @@ class DashboardApp {
       if (isDc) {
         const dc = this.views.discord.getHubTileData();
         if (dc && dc.configured) {
-          const vcCls = dc.inVoiceCount > 0 ? "is-active" : "is-idle";
+          const vcText = dc.inVoiceCount > 0
+            ? (dc.vcNames ? `${dc.inVoiceCount} VC · ${this.escapeHtml(dc.vcNames)}` : `${dc.inVoiceCount} in VC`)
+            : "0 in VC";
+          const vcPill = dc.inVoiceCount > 0
+            ? `<span class="hub-soc-vc is-active"><span class="tile-vc-dot"></span><span class="hub-soc-vc-text">${vcText}</span></span>`
+            : `<span class="hub-soc-vc is-idle">${vcText}</span>`;
           bodyHtml = `
-            <div class="tile-hero-wrap">
-              <div class="tile-hero-num">${dc.presenceCount}<span class="tile-hero-unit"> online</span></div>
-              <div class="tile-vc-pill ${vcCls}">
-                ${dc.inVoiceCount > 0 ? `<span class="tile-vc-dot"></span>` : ""}${dc.inVoiceCount} in VC
+            <div class="hub-soc-row">
+              <div class="hub-soc-main">
+                <span class="hub-soc-num">${dc.presenceCount}</span>
+                <span class="hub-soc-unit">online</span>
               </div>
+              ${vcPill}
             </div>
-            <div class="tile-hero-sub is-trunc">${this.escapeHtml(dc.subText)}</div>
           `;
         } else {
           bodyHtml = `
-            <div class="tile-hero-wrap">
-              <div class="tile-hero-num is-day">Discord</div>
-              <div class="tile-hero-sub">${dc && dc.configured === false ? "Setup needed" : "Tap to check"}</div>
+            <div class="hub-soc-row">
+              <div class="hub-soc-main">
+                <span class="hub-soc-num is-sm">${dc && dc.configured === false ? "Setup" : "Tap to check"}</span>
+              </div>
+              <span class="tile-meta">Friends &amp; VC</span>
             </div>
-            <div class="tile-meta">Friends &amp; VC</div>
           `;
         }
       } else {
@@ -381,30 +452,30 @@ class DashboardApp {
           const myProb = Math.max(0, Math.min(100, ff.winProb));
           const oppProb = 100 - myProb;
           bodyHtml = `
-            <div class="tile-hero-wrap">
-              <div class="tile-hero-num is-score">${ff.myScore.toFixed(1)} <span class="tile-hero-denom">– ${ff.oppScore.toFixed(1)}</span></div>
-              <div class="tile-hero-sub">Proj <span class="tile-proj-val">${ff.myProj.toFixed(1)} – ${ff.oppProj.toFixed(1)}</span></div>
+            <div class="hub-soc-row">
+              <div class="hub-soc-score">${ff.myScore.toFixed(1)} <span class="hub-soc-denom">– ${ff.oppScore.toFixed(1)}</span></div>
+              <span class="hub-soc-proj">Proj ${ff.myProj.toFixed(0)}–${ff.oppProj.toFixed(0)}</span>
             </div>
-            <div class="tile-win-bar">
+            <div class="tile-win-bar is-banner">
               <div class="tile-win-me" style="width: ${myProb}%;"></div>
               <div class="tile-win-opp" style="width: ${oppProb}%;"></div>
             </div>
           `;
         } else {
           bodyHtml = `
-            <div class="tile-hero-wrap">
-              <div class="tile-hero-num is-day">Fantasy</div>
-              <div class="tile-hero-sub">Tap to load scores</div>
+            <div class="hub-soc-row">
+              <span class="hub-soc-num is-sm">Tap to load scores</span>
+              <span class="tile-meta">ESPN Matchup</span>
             </div>
-            <div class="tile-meta">ESPN Matchup</div>
           `;
         }
       }
 
       socTile.innerHTML = `
-        <span class="tile-watermark" style="color: ${accent};">${isDc ? wmIcons.discord : wmIcons.fantasy}</span>
         <div class="tile-head">
-          <span class="tile-kicker" style="color: ${accent};">SOCIAL</span>
+          <span class="tile-kicker is-inline" style="color: ${accent};">
+            <span class="tile-title-icon">${isDc ? titleIcons.discord : titleIcons.fantasy}</span>SOCIAL
+          </span>
           <button type="button" data-swap-social class="tile-swap-btn" aria-label="Switch Social tile preview">${isDc ? "⇄ FF" : "⇄ DC"}</button>
         </div>
         ${bodyHtml}

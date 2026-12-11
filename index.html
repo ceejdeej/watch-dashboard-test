@@ -32,12 +32,14 @@
       </div>
     </header>
 
-    <!-- VIEW 0: LANDING DASHBOARD (2x2 Live Watermark Hero Grid for Apple Watch Ultra) -->
-    <main id="hubView" class="hub-grid">
-      <button id="hubHealthTile" data-route="health" class="hub-tile"></button>
-      <button id="hubExerciseTile" data-route="exercise" class="hub-tile"></button>
-      <button id="hubStocksTile" data-route="stocks" class="hub-tile"></button>
-      <div id="hubSocialTile" data-route="social" role="button" tabindex="0" class="hub-tile"></div>
+    <!-- VIEW 0: LANDING DASHBOARD (Asymmetric Bento Hub for Apple Watch Ultra) -->
+    <main id="hubView" class="hub-bento">
+      <button id="hubExerciseTile" data-route="exercise" class="hub-tile is-wide"></button>
+      <div class="hub-mid-grid">
+        <button id="hubHealthTile" data-route="health" class="hub-tile is-mid"></button>
+        <button id="hubStocksTile" data-route="stocks" class="hub-tile is-mid"></button>
+      </div>
+      <div id="hubSocialTile" data-route="social" role="button" tabindex="0" class="hub-tile is-wide"></div>
     </main>
 
     <!-- VIEW 1: HEALTH MODULE (Populated by HealthView.js) -->

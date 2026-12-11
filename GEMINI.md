@@ -1,21 +1,23 @@
 Gemini Project Context
 
-All architecture details, Google Sheet (Dashboard_Master) schemas, Apple Watch-first design rules, and deployment notes for this repository live in AGENTS.md.
+All architecture details, Google Sheet (Dashboard_Master) schemas, Apple Watch Ultra 3 design rules, and deployment notes for this repository live in AGENTS.md.
 
 Please read and follow AGENTS.md before making any edits.
 
 Quick Summary
 
-Stack: Vanilla HTML / CSS / native ES Modules (dashboard/) + Chart.js CDN + Google Apps Script (backend/Code.gs) + Google Sheets + Apple Shortcuts.
+Stack: Vanilla HTML / CSS / native ES Modules at repo root (index.html, styles.css, js/) + Chart.js CDN + Google Apps Script (backend/Code.gs, gitignored) + Google Sheets + Apple Shortcuts.
 
-Target Device: Apple Watch Ultra & iPhone (OLED true black #000000, compact cards, no build step, animation: false on charts).
+Target Device: Apple Watch Ultra 3 & iPhone (OLED true black #000000, Style B frosted-glass Asymmetric Bento Hub, route ambient tints, no build step, animation: false on charts).
+
+Landing Hub: Top Exercise 5/3/1 cycle banner, middle twin Health (30d steps avg + 30d weight sparkline) & Stocks (Day % + top 3 holdings by portfolio size) cards with Y-aligned hero numbers and dividers, and bottom swappable Social (Discord/Fantasy) banner.
 
 Modules:
 
-Health (Body | Mind): Body tracks Steps, Active Energy, Exercise Minutes, and Weight; Mind tracks daily Screen Time, monthly Reading Time, and cumulative Books Completed.
+Health (Body | Mind): Body has a 3-metric current-month switcher (STEPS | ENERGY | ACTIVE) driving 1 Activity chart + dedicated Weight chart; Mind tracks daily Screen Time + unified Reading (Books | Time) chart with cumulative Books Completed.
 
-Exercise (Workout | Progress): 5/3/1 calculator (90% TM, BW offset for Pull-Ups/Dips) & Cycle Deviation tracking.
+Exercise (Workout | Progress): Read-only 5/3/1 calculator (90% TM, BW offset for Pull-Ups/Dips, collapsible warm-ups, compact assistance) & Progress (Pull-Ups/Dips TM switcher, Last 10 | All, Cycle Deviation).
 
-Stocks: Portfolio & Watchlist (dollar totals hidden by default).
+Stocks: Portfolio hero with discreet eye-slash privacy lock (dollar totals hidden by default, auto-relock on leave) & unified Holdings | Watchlist card.
 
-Social (Sub-Hub): Expandable hub containing Discord (live Voice Channels & online/idle/DND friends via Server Widget) and Fantasy (live ESPN Fantasy Football matchups, win probability, NFL scores, and standings).
+Social (Sub-Hub): Expandable Watermark Hero sub-hub containing Discord (Active/Idle/DND strip, Voice Channels, deduplicated Also Online via Server Widget) and Fantasy (live ESPN matchups, win probability, NFL scores, and standings), both sharing a 2-minute auto-sync cooldown with Stocks.
