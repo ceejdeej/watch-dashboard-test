@@ -1,9 +1,10 @@
 /**
  * StocksView
- * Renders a high-contrast, Apple Watch-friendly portfolio and watchlist view.
- * Portfolio total, dollar changes, and individual holding balances remain hidden
- * by default until toggled visible, while share prices and daily % changes stay
- * clear at all times.
+ * Renders a high-contrast, Apple Watch-friendly portfolio and watchlist view:
+ *  - Pinned Total Portfolio hero card with discreet eye-slash privacy toggle
+ *    (dollar values stay hidden by default and auto-relock on leave)
+ *  - Unified Holdings | Watchlist card with consistent price + % right column
+ *    and holding $ value + day $ gain/loss revealed beneath each ticker when unlocked
  */
 export class StocksView {
   constructor(containerEl) {
@@ -11,8 +12,8 @@ export class StocksView {
     this.overview = null;
     this.holdings = [];
     this.watchlist = [];
-    this.holdingChangeMode = "pct"; // "pct" | "dollar"
-    this.valuesVisible = false;     // Hidden by default; auto-relocks on leave
+    this.listMode = "holdings"; // "holdings" | "watchlist"
+    this.valuesVisible = false; // Hidden by default; auto-relocks on leave
 
     // Curated high-contrast palette for ticker accent bars & allocation segments
     this.brandColors = {
@@ -57,20 +58,19 @@ export class StocksView {
         e.preventDefault();
         e.stopPropagation();
         this.valuesVisible = !this.valuesVisible;
-        if (!this.valuesVisible) {
-          this.holdingChangeMode = "pct";
-        }
         this.render();
         return;
       }
 
-      const pillBtn = e.target.closest(".stk-toggle-pill");
-      if (pillBtn && this.container.contains(pillBtn)) {
-        if (!this.valuesVisible) return;
+      const modeBtn = e.target.closest("[data-list-mode]");
+      if (modeBtn && this.container.contains(modeBtn)) {
         e.preventDefault();
         e.stopPropagation();
-        this.holdingChangeMode = this.holdingChangeMode === "pct" ? "dollar" : "pct";
-        this.render();
+        const mode = modeBtn.dataset.listMode;
+        if (mode === "holdings" || mode === "watchlist") {
+          this.listMode = mode;
+          this.render();
+        }
       }
     });
   }
@@ -86,6 +86,12 @@ export class StocksView {
     this.overview = stocksData.overview || null;
     this.holdings = Array.isArray(stocksData.holdings) ? stocksData.holdings : [];
     this.watchlist = Array.isArray(stocksData.watchlist) ? stocksData.watchlist : [];
+
+    if (this.listMode === "holdings" && !this.holdings.length && this.watchlist.length) {
+      this.listMode = "watchlist";
+    } else if (this.listMode === "watchlist" && !this.watchlist.length && this.holdings.length) {
+      this.listMode = "holdings";
+    }
   }
 
   getHubTileData() {
@@ -125,7 +131,6 @@ export class StocksView {
   hide() {
     // Automatically re-hide sensitive dollar values whenever navigating away
     this.valuesVisible = false;
-    this.holdingChangeMode = "pct";
     this.container.classList.add("hidden");
   }
 
@@ -170,38 +175,39 @@ export class StocksView {
     const dayPct = this.overview ? Number(this.overview.dayPct || 0) : 0;
     const isUp = dayChg >= 0;
     const isHidden = !this.valuesVisible;
+    const isHoldings = this.listMode === "holdings";
 
-    // Limit allocation key beneath the bar to top 3 holdings
     const topLegend = this.holdings.slice(0, 3);
 
+    // Discreet eye-with-slash when hidden; open eye when visible
     const eyeIconSvg = isHidden
-      ? `<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+      ? `<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+           <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+         </svg>`
+      : `<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-         </svg>`
-      : `<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-           <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
          </svg>`;
 
     const heroCard = this.overview ? `
       <div class="metric-card stk-hero-card ${isUp ? "stk-hero-up" : "stk-hero-down"}" style="margin-bottom: 10px;">
         <div class="card-top">
           <div class="card-title" style="color: var(--purple);">Total Portfolio</div>
-          <div class="stk-hero-actions">
-            <button
-              type="button"
-              class="stk-vis-btn ${isHidden ? "is-hidden" : ""}"
-              data-toggle-visibility
-              aria-label="${isHidden ? "Show portfolio values" : "Hide portfolio values"}"
-            >
-              ${eyeIconSvg}
-              <span>${isHidden ? "Show" : "Hide"}</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            class="stk-eye-btn ${!isHidden ? "is-open" : ""}"
+            data-toggle-visibility
+            aria-label="${isHidden ? "Show portfolio values" : "Hide portfolio values"}"
+          >${eyeIconSvg}</button>
         </div>
 
         <div class="summary-block" style="margin-bottom: 0;">
-          ${!isHidden ? `
+          ${isHidden ? `
+            <div class="stk-locked-row">
+              <span class="stk-hero-pct-locked ${isUp ? "pos" : "neg"}">${this.formatSignedPct(dayPct)}</span>
+              <span class="stk-today-lbl">Today</span>
+            </div>
+          ` : `
             <div class="primary-row">
               <button
                 type="button"
@@ -212,16 +218,13 @@ export class StocksView {
                 <span class="stk-hero-val">$${this.formatMoney(totalVal)}</span>
               </button>
             </div>
-          ` : ""}
-          <div class="stk-day-row" ${isHidden ? `style="margin-top: 2px;"` : ""}>
-            <span class="delta-pill stk-hero-delta ${isUp ? "delta-good" : "delta-warn"}">
-              ${isHidden
-                ? this.formatSignedPct(dayPct)
-                : `${this.formatSignedMoney(dayChg)} (${this.formatSignedPct(dayPct)})`
-              }
-            </span>
-            <span class="stk-today-lbl">Today</span>
-          </div>
+            <div class="stk-day-row">
+              <span class="delta-pill stk-hero-delta ${isUp ? "delta-good" : "delta-warn"}">
+                ${this.formatSignedMoney(dayChg)} (${this.formatSignedPct(dayPct)})
+              </span>
+              <span class="stk-today-lbl">Today</span>
+            </div>
+          `}
         </div>
 
         ${this.holdings.length ? `
@@ -247,95 +250,91 @@ export class StocksView {
       </div>
     ` : "";
 
-    const holdingsCard = this.holdings.length ? `
-      <div class="metric-card" style="margin-bottom: ${this.watchlist.length ? "10px" : "0"};">
-        <div class="card-top">
-          <div class="card-title" style="color: var(--text);">Holdings</div>
-          <span class="period-badge">${this.holdings.length} Positions</span>
-        </div>
+    const activeRows = isHoldings
+      ? this.holdings.map((h, idx) => {
+          const hasChg = h.changePct !== null && h.changePct !== undefined;
+          const up = hasChg && h.changePct >= 0;
+          const dc = Number(h.dayChange || 0);
+          const dcUp = dc >= 0;
+          const accent = this.getTickerColor(h.ticker, idx);
 
-        <div class="stk-list">
-          ${this.holdings.map((h, idx) => {
-            const hasChg = h.changePct !== null && h.changePct !== undefined;
-            const up = hasChg && h.changePct >= 0;
-            const accent = this.getTickerColor(h.ticker, idx);
-            const isDollarMode = !isHidden && this.holdingChangeMode === "dollar";
-            const pillText = isDollarMode
-              ? this.formatSignedMoney(h.dayChange || 0)
-              : this.formatSignedPct(h.changePct);
-
-            return `
-              <div class="stk-row">
-                <div class="stk-row-leading">
-                  <span class="stk-accent-bar" style="background: ${accent};"></span>
-                  <div class="stk-row-left">
-                    <div class="stk-primary-txt">${h.ticker}</div>
-                    <div class="stk-secondary-txt">$${this.formatMoney(h.price)}</div>
-                  </div>
-                </div>
-                <div class="stk-row-right">
-                  ${!isHidden ? `
-                    <button
-                      type="button"
-                      class="stk-val-trigger"
-                      data-toggle-visibility
-                      aria-label="Tap to hide holding value"
-                    >
-                      <span class="stk-val-txt">$${this.formatMoney(h.value)}</span>
-                    </button>
-                  ` : ""}
-                  ${hasChg ? `
-                    <button
-                      type="button"
-                      class="stk-chg-pill ${!isHidden ? "stk-toggle-pill" : ""} ${up ? "pos" : "neg"}"
-                      aria-label="Toggle percent or dollar change"
-                    >${pillText}</button>
-                  ` : ""}
+          return `
+            <div class="stk-row">
+              <div class="stk-row-leading">
+                <span class="stk-accent-bar" style="background: ${accent};"></span>
+                <div class="stk-row-left">
+                  <div class="stk-primary-txt">${h.ticker}</div>
+                  ${isHidden
+                    ? `<div class="stk-secondary-txt">${h.label || ""}</div>`
+                    : `<div class="stk-hold-sub">
+                         <span class="stk-hold-val">$${this.formatMoney(h.value)}</span>
+                         <span class="stk-hold-chg ${dcUp ? "pos" : "neg"}">${this.formatSignedMoney(dc)}</span>
+                       </div>`
+                  }
                 </div>
               </div>
-            `;
-          }).join("")}
-        </div>
-      </div>
-    ` : "";
+              <div class="stk-row-right">
+                <div class="stk-val-txt">$${this.formatMoney(h.price)}</div>
+                ${hasChg ? `
+                  <span class="stk-chg-pill ${up ? "pos" : "neg"}">
+                    ${this.formatSignedPct(h.changePct)}
+                  </span>
+                ` : ""}
+              </div>
+            </div>
+          `;
+        }).join("")
+      : this.watchlist.map((w, idx) => {
+          const hasChg = w.changePct !== null && w.changePct !== undefined;
+          const up = hasChg && w.changePct >= 0;
+          const accent = this.getTickerColor(w.ticker, idx + this.holdings.length);
 
-    const watchlistCard = this.watchlist.length ? `
+          return `
+            <div class="stk-row">
+              <div class="stk-row-leading">
+                <span class="stk-accent-bar" style="background: ${accent};"></span>
+                <div class="stk-row-left">
+                  <div class="stk-primary-txt">${w.ticker}</div>
+                  <div class="stk-secondary-txt">${w.label || ""}</div>
+                </div>
+              </div>
+              <div class="stk-row-right">
+                <div class="stk-val-txt">$${this.formatMoney(w.price)}</div>
+                ${hasChg ? `
+                  <span class="stk-chg-pill ${up ? "pos" : "neg"}">
+                    ${this.formatSignedPct(w.changePct)}
+                  </span>
+                ` : ""}
+              </div>
+            </div>
+          `;
+        }).join("");
+
+    const activeCount = isHoldings ? this.holdings.length : this.watchlist.length;
+    const listCard = (this.holdings.length || this.watchlist.length) ? `
       <div class="metric-card">
-        <div class="card-top">
-          <div class="card-title" style="color: var(--blue);">Watchlist</div>
-          <span class="period-badge">${this.watchlist.length} Tickers</span>
+        <div class="card-top" style="margin-bottom: 8px;">
+          <div class="stk-list-toggle" role="tablist" aria-label="Stocks List">
+            <button
+              type="button"
+              data-list-mode="holdings"
+              class="stk-list-btn ${isHoldings ? "active-holdings" : ""}"
+            >Holdings</button>
+            <button
+              type="button"
+              data-list-mode="watchlist"
+              class="stk-list-btn ${!isHoldings ? "active-watchlist" : ""}"
+            >Watchlist</button>
+          </div>
+          <span class="period-badge">${activeCount} ticker${activeCount === 1 ? "" : "s"}</span>
         </div>
 
         <div class="stk-list">
-          ${this.watchlist.map((w, idx) => {
-            const hasChg = w.changePct !== null && w.changePct !== undefined;
-            const up = hasChg && w.changePct >= 0;
-            const accent = this.getTickerColor(w.ticker, idx + this.holdings.length);
-
-            return `
-              <div class="stk-row">
-                <div class="stk-row-leading">
-                  <span class="stk-accent-bar" style="background: ${accent};"></span>
-                  <div class="stk-row-left">
-                    <div class="stk-primary-txt">${w.ticker}</div>
-                    <div class="stk-secondary-txt">${w.label}</div>
-                  </div>
-                </div>
-                <div class="stk-row-right">
-                  <div class="stk-val-txt">$${this.formatMoney(w.price)}</div>
-                  ${hasChg ? `
-                    <span class="stk-chg-pill ${up ? "pos" : "neg"}">
-                      ${this.formatSignedPct(w.changePct)}
-                    </span>
-                  ` : ""}
-                </div>
-              </div>
-            `;
-          }).join("")}
+          ${activeRows || `<div class="scaffold-desc" style="padding: 8px 0;">No ${isHoldings ? "holdings" : "watchlist"} tickers yet.</div>`}
         </div>
       </div>
     ` : "";
 
-    this.container.innerHTML = heroCard + holdingsCard + watchlistCard;
+    this.container.innerHTML = heroCard + listCard;
   }
 }
