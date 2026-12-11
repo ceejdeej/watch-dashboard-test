@@ -102,16 +102,28 @@ export class StocksView {
 
     const seen = new Set();
     const holdingPool = [];
-    this.holdings.forEach(h => {
-      if (!h || !h.ticker || h.ticker === "CASH" || h.changePct === null || h.changePct === undefined) return;
-      seen.add(h.ticker);
+    const allocation = [];
+
+    this.holdings.forEach((h, idx) => {
+      if (!h || !h.ticker) return;
+      const color = this.getTickerColor(h.ticker, idx);
       const weight = Number(h.weightPct || 0);
       const value = Number(h.value || 0);
+      if (weight > 0 || value > 0) {
+        allocation.push({
+          ticker: h.ticker,
+          weightPct: weight > 0 ? weight : value,
+          color
+        });
+      }
+      if (h.ticker === "CASH" || h.changePct === null || h.changePct === undefined) return;
+      seen.add(h.ticker);
       holdingPool.push({
         ticker: h.ticker,
         changePct: Number(h.changePct),
         sizeMetric: weight > 0 ? weight : value,
-        weightPct: weight
+        weightPct: weight,
+        color
       });
     });
 
@@ -121,7 +133,7 @@ export class StocksView {
 
     // Fallback to watchlist only if fewer than 3 holdings exist
     if (top.length < 3) {
-      this.watchlist.forEach(w => {
+      this.watchlist.forEach((w, idx) => {
         if (top.length >= 3) return;
         if (!w || !w.ticker || seen.has(w.ticker) || w.changePct === null || w.changePct === undefined) return;
         seen.add(w.ticker);
@@ -129,27 +141,30 @@ export class StocksView {
           ticker: w.ticker,
           changePct: Number(w.changePct),
           sizeMetric: 0,
-          weightPct: 0
+          weightPct: 0,
+          color: this.getTickerColor(w.ticker, this.holdings.length + idx)
         });
       });
     }
 
-    const maxSize = Math.max(...top.map(item => item.sizeMetric), 0);
-    const movers = top.map(item => {
-      const barPct = maxSize > 0 && item.sizeMetric > 0
-        ? Math.min(100, Math.max(14, Math.round((item.sizeMetric / maxSize) * 96)))
-        : 32;
-      return {
-        ticker: item.ticker,
-        changePct: item.changePct,
-        weightPct: item.weightPct,
-        barPct
-      };
-    });
+    const totalAlloc = allocation.reduce((s, a) => s + a.weightPct, 0);
+    const normalizedAlloc = totalAlloc > 0
+      ? allocation.map(a => ({
+          ticker: a.ticker,
+          weightPct: Math.max(2, Number(((a.weightPct / totalAlloc) * 100).toFixed(1))),
+          color: a.color
+        }))
+      : [];
 
     return {
       dayPct,
-      movers
+      movers: top.map(item => ({
+        ticker: item.ticker,
+        changePct: item.changePct,
+        weightPct: item.weightPct,
+        color: item.color
+      })),
+      allocation: normalizedAlloc
     };
   }
 

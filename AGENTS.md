@@ -97,7 +97,7 @@ Landing Hub (#hubView): Asymmetric Bento layout in Style B (module-tinted froste
 - Top wide banner: Exercise 5/3/1 cycle progress (Day X/Y · ON PACE or +Xd, progress bar).
 - Middle twin cards (Y-aligned hero numbers AND aligned horizontal dividers):
   - Health: Latest logged Health row date in header; rolling 30-day daily step average (steps / day · 30D) on top; 30-day weight trend (↘/↗ delta · 30D, latest weight, and lightweight inline SVG sparkline) below.
-  - Stocks: Giant portfolio Day % hero (no $ amounts exposed) with last-synced timestamp in header; top 3 holdings sorted by portfolio size (weightPct) with daily-move colored size bars below.
+  - Stocks: Giant portfolio Day % hero (no $ amounts exposed) with last-synced timestamp in header; HOLDINGS section with top 3 holdings sorted by portfolio size (brand color dots + daily %) and a single segmented portfolio allocation strip below.
 - Bottom wide banner: Swappable Social tile (icon-only Discord/Fantasy indicator + "SOCIAL" label + last-synced timestamp beside ⇄ FF / ⇄ DC swap toggle persisted in cmd_hub_social_tile_v1).
 
 Module Conventions:

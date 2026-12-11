@@ -561,28 +561,43 @@ class DashboardApp {
         pctCls = stk.dayPct >= 0 ? "is-good" : "is-warn";
       }
 
+      const allocHtml = stk && stk.allocation && stk.allocation.length ? `
+        <div class="hub-alloc-bar" aria-hidden="true">
+          ${stk.allocation.map(seg => `
+            <div class="hub-alloc-seg" style="width: ${seg.weightPct}%; background: ${seg.color};"></div>
+          `).join("")}
+        </div>
+      ` : "";
+
       const holdingsVisualHtml = stk && stk.movers.length ? `
-        <div class="hub-mid-section hub-stk-bars">
-          ${stk.movers.map(m => {
-            const sign = m.changePct >= 0 ? "+" : "";
-            const isUp = m.changePct >= 0;
-            const cls = isUp ? "is-good" : "is-warn";
-            const fillColor = isUp ? "var(--green)" : "var(--red)";
-            return `
-              <div class="hub-stk-item">
-                <div class="hub-stk-row">
-                  <span class="hub-stk-tkr">${this.escapeHtml(m.ticker)}</span>
-                  <span class="hub-stk-chg ${cls}">${sign}${m.changePct.toFixed(1)}%</span>
-                </div>
-                <div class="hub-stk-track">
-                  <div class="hub-stk-fill" style="width: ${m.barPct}%; background: ${fillColor};"></div>
-                </div>
-              </div>
-            `;
-          }).join("")}
+        <div class="hub-mid-section hub-stk-section">
+          <div>
+            <div class="hub-sub-head hub-stk-head">
+              <span class="hub-sub-kicker">HOLDINGS</span>
+            </div>
+            <div class="hub-stk-list">
+              ${stk.movers.map(m => {
+                const sign = m.changePct >= 0 ? "+" : "";
+                const cls = m.changePct >= 0 ? "is-good" : "is-warn";
+                return `
+                  <div class="hub-stk-row">
+                    <span class="hub-stk-left">
+                      <span class="hub-stk-dot" style="background: ${m.color};"></span>
+                      <span class="hub-stk-tkr">${this.escapeHtml(m.ticker)}</span>
+                    </span>
+                    <span class="hub-stk-chg ${cls}">${sign}${m.changePct.toFixed(1)}%</span>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+          ${allocHtml}
         </div>
       ` : `
         <div class="hub-mid-section">
+          <div class="hub-sub-head hub-stk-head">
+            <span class="hub-sub-kicker">HOLDINGS</span>
+          </div>
           <div class="tile-meta">Tap to load quotes</div>
         </div>
       `;
