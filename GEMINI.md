@@ -18,4 +18,4 @@ Exercise (Workout | Progress): 5/3/1 calculator (90% TM, BW offset for Pull-Ups/
 
 Stocks: Portfolio & Watchlist (dollar totals hidden by default).
 
-Fantasy: Live ESPN Fantasy Football matchups, win probability, NFL scores, and standings.
+Social (Sub-Hub): Expandable hub containing Discord (live Voice Channels & online/idle/DND friends via Server Widget) and Fantasy (live ESPN Fantasy Football matchups, win probability, NFL scores, and standings).

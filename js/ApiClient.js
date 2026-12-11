@@ -45,7 +45,7 @@ export class ApiClient {
 
   clearCache() {
     try {
-      ["health", "exercise", "stocks", "fantasy"].forEach(mod => {
+      ["health", "exercise", "stocks", "fantasy", "discord"].forEach(mod => {
         localStorage.removeItem(this.cachePrefix + mod);
       });
     } catch (e) {
@@ -377,6 +377,32 @@ export class ApiClient {
           { ticker: "NVDA", label: "NVIDIA", price: 142.60, changePct: 2.14 },
           { ticker: "MSFT", label: "Microsoft", price: 438.90, changePct: -0.42 },
           { ticker: "AAPL", label: "Apple", price: 236.40, changePct: 0.65 }
+        ]
+      };
+    }
+
+    if (moduleName === "discord") {
+      return {
+        configured: true,
+        serverName: "The Squad",
+        presenceCount: 5,
+        inVoiceCount: 2,
+        voiceChannels: [
+          {
+            id: "vc-1",
+            name: "Gaming Lounge",
+            members: [
+              { username: "Alex", status: "online", game: "Helldivers 2", muted: false, deafened: false },
+              { username: "Sam", status: "online", game: "Helldivers 2", muted: true, deafened: false }
+            ]
+          }
+        ],
+        onlineMembers: [
+          { username: "Alex", status: "online", game: "Helldivers 2", channelName: "Gaming Lounge", muted: false, deafened: false },
+          { username: "Sam", status: "online", game: "Helldivers 2", channelName: "Gaming Lounge", muted: true, deafened: false },
+          { username: "Jordan", status: "online", game: "Balatro", channelName: "", muted: false, deafened: false },
+          { username: "Taylor", status: "idle", game: "Spotify", channelName: "", muted: false, deafened: false },
+          { username: "Chris", status: "dnd", game: "", channelName: "", muted: false, deafened: false }
         ]
       };
     }

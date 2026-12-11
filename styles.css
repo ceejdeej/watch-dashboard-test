@@ -14,6 +14,7 @@ Optimized for OLED Apple Watch Ultra, iPhone & Desktop
 --green: #30d158;
 --purple: #bf5af2;
 --blue: #0a84ff;
+--discord: #5865f2;
 }
 
 *,
@@ -53,11 +54,15 @@ body[data-route="hub"] { --route-tint: rgba(255, 159, 10, 0.10); }
 body[data-route="health"] { --route-tint: rgba(255, 159, 10, 0.22); }
 body[data-route="exercise"] { --route-tint: rgba(48, 209, 88, 0.22); }
 body[data-route="stocks"] { --route-tint: rgba(191, 90, 242, 0.22); }
+body[data-route="social"] { --route-tint: rgba(10, 132, 255, 0.22); }
+body[data-route="discord"] { --route-tint: rgba(88, 101, 242, 0.24); }
 body[data-route="fantasy"] { --route-tint: rgba(10, 132, 255, 0.22); }
 
 body[data-route="health"] .page-title { color: var(--orange); }
 body[data-route="exercise"] .page-title { color: var(--green); }
 body[data-route="stocks"] .page-title { color: var(--purple); }
+body[data-route="social"] .page-title { color: var(--blue); }
+body[data-route="discord"] .page-title { color: var(--discord); }
 body[data-route="fantasy"] .page-title { color: var(--blue); }
 
 .hidden {
@@ -224,6 +229,7 @@ background: radial-gradient(circle at 90% 10%, rgba(48, 209, 88, 0.18), transpar
 background: radial-gradient(circle at 90% 10%, rgba(191, 90, 242, 0.18), transparent 62%), linear-gradient(180deg, #1a1a1e 0%, #121215 100%);
 }
 
+.hub-tile[data-route="social"],
 .hub-tile[data-route="fantasy"] {
 background: radial-gradient(circle at 90% 10%, rgba(10, 132, 255, 0.20), transparent 62%), linear-gradient(180deg, #1a1a1e 0%, #121215 100%);
 }
@@ -252,6 +258,7 @@ justify-content: center;
 .hub-tile[data-route="health"] .tile-icon { background: rgba(255, 159, 10, 0.16); }
 .hub-tile[data-route="exercise"] .tile-icon { background: rgba(48, 209, 88, 0.16); }
 .hub-tile[data-route="stocks"] .tile-icon { background: rgba(191, 90, 242, 0.16); }
+.hub-tile[data-route="social"] .tile-icon,
 .hub-tile[data-route="fantasy"] .tile-icon { background: rgba(10, 132, 255, 0.16); }
 
 .tile-sync {
@@ -1411,5 +1418,242 @@ font-variant-numeric: tabular-nums;
 font-size: 14px;
 font-weight: 800;
 font-variant-numeric: tabular-nums;
+flex-shrink: 0;
+}
+
+/* =========================================================
+SOCIAL SUB-HUB & DISCORD VIEW
+========================================================= */
+.soc-stack {
+display: flex;
+flex-direction: column;
+gap: 10px;
+}
+
+.soc-app-card {
+appearance: none;
+width: 100%;
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 10px;
+padding: 14px 13px;
+border-radius: 20px;
+border: 1px solid rgba(255, 255, 255, 0.09);
+background: linear-gradient(180deg, #1a1a1e 0%, #121215 100%);
+box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+color: var(--text);
+text-align: left;
+cursor: pointer;
+transition: transform 0.12s ease;
+}
+
+.soc-app-card:active {
+transform: scale(0.97);
+}
+
+.soc-app-card.is-discord {
+background: radial-gradient(circle at 92% 20%, rgba(88, 101, 242, 0.20), transparent 60%), linear-gradient(180deg, #1a1a1e 0%, #121215 100%);
+}
+
+.soc-app-card.is-fantasy {
+background: radial-gradient(circle at 92% 20%, rgba(10, 132, 255, 0.18), transparent 60%), linear-gradient(180deg, #1a1a1e 0%, #121215 100%);
+}
+
+.soc-card-left {
+display: flex;
+align-items: center;
+gap: 11px;
+min-width: 0;
+flex: 1;
+}
+
+.soc-icon {
+width: 38px;
+height: 38px;
+border-radius: 50%;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+flex-shrink: 0;
+background: rgba(255, 255, 255, 0.06);
+}
+
+.soc-app-card.is-discord .soc-icon { background: rgba(88, 101, 242, 0.18); }
+.soc-app-card.is-fantasy .soc-icon { background: rgba(10, 132, 255, 0.16); }
+
+.soc-meta {
+min-width: 0;
+flex: 1;
+}
+
+.soc-title {
+font-size: 16px;
+font-weight: 700;
+letter-spacing: -0.01em;
+}
+
+.soc-sub {
+font-size: 11.5px;
+color: var(--muted);
+margin-top: 2px;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+}
+
+.soc-card-right {
+display: flex;
+align-items: center;
+gap: 6px;
+flex-shrink: 0;
+}
+
+.soc-chevron {
+color: var(--muted);
+flex-shrink: 0;
+}
+
+/* Discord View */
+.dc-hero {
+border-color: rgba(88, 101, 242, 0.35);
+background: linear-gradient(180deg, rgba(88, 101, 242, 0.12) 0%, #131316 68%);
+}
+
+.dc-live-pill {
+display: inline-flex;
+align-items: center;
+gap: 5px;
+font-size: 10px;
+font-weight: 800;
+letter-spacing: 0.04em;
+color: var(--green);
+background: rgba(48, 209, 88, 0.14);
+padding: 3px 8px;
+border-radius: 999px;
+}
+
+.dc-vc-list {
+display: flex;
+flex-direction: column;
+gap: 10px;
+margin-top: 4px;
+}
+
+.dc-vc-group {
+background: rgba(255, 255, 255, 0.03);
+border: 1px solid rgba(48, 209, 88, 0.22);
+border-radius: 14px;
+padding: 8px;
+}
+
+.dc-vc-head {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 6px;
+margin-bottom: 6px;
+padding: 0 2px;
+}
+
+.dc-vc-name {
+display: inline-flex;
+align-items: center;
+gap: 5px;
+font-size: 12px;
+font-weight: 700;
+color: var(--green);
+}
+
+.dc-vc-count {
+font-size: 10.5px;
+font-weight: 700;
+color: var(--muted);
+font-variant-numeric: tabular-nums;
+}
+
+.dc-member-list {
+display: flex;
+flex-direction: column;
+gap: 6px;
+}
+
+.dc-member-row {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 8px;
+padding: 8px 10px;
+border-radius: 12px;
+background: var(--surface-2);
+}
+
+.dc-member-row.is-vc {
+background: rgba(48, 209, 88, 0.08);
+}
+
+.dc-member-left {
+display: flex;
+align-items: center;
+gap: 9px;
+min-width: 0;
+flex: 1;
+}
+
+.dc-status-dot {
+width: 8px;
+height: 8px;
+border-radius: 50%;
+flex-shrink: 0;
+}
+
+.dc-online { background: var(--green); }
+.dc-idle { background: var(--orange); }
+.dc-dnd { background: var(--red); }
+
+.dc-member-info {
+min-width: 0;
+flex: 1;
+}
+
+.dc-member-name {
+font-size: 14px;
+font-weight: 700;
+color: var(--text);
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+}
+
+.dc-member-sub {
+font-size: 11px;
+color: var(--muted);
+margin-top: 1px;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+}
+
+.dc-audio-tag {
+font-size: 10px;
+font-weight: 700;
+color: var(--orange);
+background: rgba(255, 159, 10, 0.16);
+padding: 2px 6px;
+border-radius: 6px;
+flex-shrink: 0;
+}
+
+.dc-vc-badge {
+font-size: 10px;
+font-weight: 700;
+color: var(--green);
+background: rgba(48, 209, 88, 0.14);
+padding: 2px 7px;
+border-radius: 999px;
+max-width: 96px;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
 flex-shrink: 0;
 }

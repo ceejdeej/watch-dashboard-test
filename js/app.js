@@ -3,6 +3,7 @@ import { HealthView } from "./HealthView.js";
 import { ExerciseView } from "./ExerciseView.js";
 import { StocksView } from "./StocksView.js";
 import { FantasyView } from "./FantasyView.js";
+import { DiscordView } from "./DiscordView.js";
 
 /**
  * DashboardApp
@@ -20,7 +21,8 @@ class DashboardApp {
       health: new HealthView(document.getElementById("healthView")),
       exercise: new ExerciseView(document.getElementById("exerciseView")),
       stocks: new StocksView(document.getElementById("stocksView")),
-      fantasy: new FantasyView(document.getElementById("fantasyView"))
+      fantasy: new FantasyView(document.getElementById("fantasyView")),
+      discord: new DiscordView(document.getElementById("discordView"))
     };
 
     this.routeTitles = {
@@ -28,7 +30,14 @@ class DashboardApp {
       health: "Health",
       exercise: "Exercise",
       stocks: "Stocks",
+      social: "Social",
+      discord: "Discord",
       fantasy: "Fantasy"
+    };
+
+    this.parentRoutes = {
+      discord: "social",
+      fantasy: "social"
     };
   }
 
@@ -45,7 +54,10 @@ class DashboardApp {
   bindEvents() {
     const backBtn = document.getElementById("backBtn");
     if (backBtn) {
-      backBtn.addEventListener("click", () => this.navigate("hub"));
+      backBtn.addEventListener("click", () => {
+        const parent = this.parentRoutes[this.activeRoute] || "hub";
+        this.navigate(parent);
+      });
     }
 
     const refreshBtn = document.getElementById("refreshBtn");
@@ -62,17 +74,19 @@ class DashboardApp {
   }
 
   hydrateFromCache() {
+    const modules = ["health", "exercise", "stocks", "fantasy", "discord"];
+
     // Only unlock cached real data when the secret key is present in the URL hash
     if (!this.api.isConfigured()) {
       this.api.clearCache();
-      ["health", "exercise", "stocks", "fantasy"].forEach(mod => {
+      modules.forEach(mod => {
         this.views[mod].setData(this.api.buildFallbackModule(mod));
       });
+      this.updateSocialSummaries();
       this.setBadge("Preview", "");
       return;
     }
 
-    const modules = ["health", "exercise", "stocks", "fantasy"];
     let anyCached = false;
 
     modules.forEach(mod => {
@@ -86,10 +100,19 @@ class DashboardApp {
       }
     });
 
+    this.updateSocialSummaries();
+
     if (anyCached) {
       this.setBadge("Cached", "badge-ok");
     } else {
       this.setBadge("Ready", "");
+    }
+  }
+
+  updateSocialSummaries() {
+    const discordEl = document.getElementById("socialDiscordSummary");
+    if (discordEl && this.views.discord) {
+      discordEl.textContent = this.views.discord.getHubSummary();
     }
   }
 
@@ -103,6 +126,8 @@ class DashboardApp {
       if (this.activeRoute === "hub") {
         await this.syncModule("health");
         await this.syncModule("exercise");
+      } else if (this.activeRoute === "social") {
+        await this.syncModule("discord");
       } else {
         await this.syncModule(this.activeRoute);
       }
@@ -128,6 +153,9 @@ class DashboardApp {
     const result = await this.api.fetchModule(moduleName);
     this.views[moduleName].setData(result.data);
     this.updateTileSyncLabel(moduleName, result.syncedAt);
+    if (moduleName === "discord") {
+      this.updateSocialSummaries();
+    }
 
     const timeStr = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     if (result.source === "live") {
@@ -147,41 +175,46 @@ class DashboardApp {
 
   updateTileSyncLabel(moduleName, syncedAt) {
     const map = {
-      health: "hubHealthSync",
-      exercise: "hubExerciseSync",
-      stocks: "hubStocksSync",
-      fantasy: "hubFantasySync"
+      health: ["hubHealthSync"],
+      exercise: ["hubExerciseSync"],
+      stocks: ["hubStocksSync"],
+      fantasy: ["hubSocialSync", "socialFantasySync"],
+      discord: ["hubSocialSync", "socialDiscordSync"]
     };
-    const el = document.getElementById(map[moduleName]);
-    if (!el) return;
+    const ids = map[moduleName];
+    if (!ids) return;
 
-    if (!syncedAt) {
-      el.textContent = "";
-      return;
+    let label = "";
+    if (syncedAt) {
+      const d = new Date(syncedAt);
+      const isToday = d.toDateString() === new Date().toDateString();
+      label = isToday
+        ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+        : d.toLocaleDateString([], { month: "short", day: "numeric" });
     }
 
-    const d = new Date(syncedAt);
-    const isToday = d.toDateString() === new Date().toDateString();
-    const label = isToday
-      ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
-      : d.toLocaleDateString([], { month: "short", day: "numeric" });
-    el.textContent = label;
+    ids.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = label;
+    });
   }
 
   /**
-   * Switch visible section between Landing Dashboard and a category module.
+   * Switch visible section between Landing Dashboard, Social Sub-Hub, and category modules.
    * - Health & Exercise: load from cache if available; fetch only if uncached.
-   * - Stocks & Fantasy: always fetch live scores/quotes on open.
+   * - Stocks, Fantasy & Discord: always fetch live data on open.
    */
   async navigate(route) {
     this.activeRoute = route;
     document.body.dataset.route = route;
 
     const hubView = document.getElementById("hubView");
+    const socialView = document.getElementById("socialView");
     const backBtn = document.getElementById("backBtn");
     const pageTitle = document.getElementById("pageTitle");
 
     hubView.classList.add("hidden");
+    if (socialView) socialView.classList.add("hidden");
     Object.values(this.views).forEach(view => view.hide());
 
     pageTitle.textContent = this.routeTitles[route] || "Dashboard";
@@ -189,6 +222,16 @@ class DashboardApp {
     if (route === "hub") {
       hubView.classList.remove("hidden");
       backBtn.classList.add("hidden");
+      return;
+    }
+
+    if (route === "social") {
+      if (socialView) socialView.classList.remove("hidden");
+      backBtn.classList.remove("hidden");
+      this.updateSocialSummaries();
+      if (this.api.isConfigured()) {
+        await this.syncModule("discord");
+      }
       return;
     }
 
@@ -202,8 +245,13 @@ class DashboardApp {
         this.setBadge(t, "badge-ok");
       }
 
-      // Stocks & Fantasy always live-sync; Health & Exercise sync only if not yet cached
-      if (route === "stocks" || route === "fantasy" || (!cached && this.api.isConfigured())) {
+      // Stocks, Fantasy & Discord always live-sync; Health & Exercise sync only if not yet cached
+      if (
+        route === "stocks" ||
+        route === "fantasy" ||
+        route === "discord" ||
+        (!cached && this.api.isConfigured())
+      ) {
         await this.syncModule(route);
       }
     }

@@ -17,7 +17,8 @@ dashboard/
     HealthView.js       # Body (Steps, Active Energy, Exercise Minutes, Weight) & Mind (Screen Time, Reading Time, cumulative Books Completed) charts
     ExerciseView.js     # 5/3/1 Workout calculator (Week/Lift selectors, BW offset, assistance) & Cycle Progress charts
     StocksView.js       # Portfolio & Watchlist (dollar balances hidden by default, auto-relock on leave)
-    FantasyView.js      # ESPN Fantasy Football (Hero matchup + win prob, Matchup/League/Scores/Standings tabs)
+    FantasyView.js      # ESPN Fantasy Football (Hero matchup + win prob, Matchup/League/Scores/Standings tabs; inside Social)
+    DiscordView.js      # Live Discord Server Widget presence (active Voice Channels & online/idle/DND friends; inside Social)
 backend/
   Code.gs               # Google Apps Script backend (must be manually pasted & redeployed as a new version in Apps Script)
 
@@ -66,11 +67,13 @@ stocks → { overview, holdings, watchlist }
 
 fantasy → { week, myMatchup, scoreboard, nflGames, standings }
 
+discord → { configured, serverName, presenceCount, inVoiceCount, voiceChannels, onlineMembers } (powered by Discord's read-only Server Widget JSON API via DISCORD_GUILD_ID in Code.gs)
+
 Caching (localStorage prefix cmd_hub_cache_v1_):
 
 Health and Exercise boot instantly from cache and only fetch if uncached or when the user taps Refresh.
 
-Stocks and Fantasy always live-sync when opened.
+Stocks, Fantasy, and Discord always live-sync when opened (Social sub-hub also refreshes Discord's live online/VC summary on open).
 
 ApiClient.hydrateNflScoreboardIfNeeded() provides a direct CORS fallback to ESPN's public NFL scoreboard if Apps Script's shared IPs are rate-limited.
 
@@ -80,13 +83,13 @@ Daily automation / manual Watch sync sends { key, date, steps, activeEnergy, exe
 
 4. Design & Engineering Guardrails
 
-Apple Watch-First Ergonomics: Keep the landing page a clean 2×2 Hub grid (Health, Exercise, Stocks, Fantasy). Prefer compact 2-tab pill toggles (like Workout | Progress) over long vertical scrolls.
+Apple Watch-First Ergonomics: Keep the landing page a clean 2×2 Hub grid (Health, Exercise, Stocks, Social — where Social is an expandable sub-hub housing Discord, Fantasy, and future social/feed apps). Prefer compact 2-tab pill toggles (like Workout | Progress) over long vertical scrolls.
 
 OLED True-Black Palette: Background #000000, cards #1c1c1e, borders/controls #2c2c2e, muted text #8e8e93, accents --orange (#ff9f0a), --red (#ff375f), --green (#30d158), --blue (#0a84ff), --purple (#bf5af2).
 
 Watch Performance: Always set animation: false on Chart.js instances and destroy previous chart instances before re-rendering.
 
-Privacy: Keep StocksView dollar balances hidden by default (valuesVisible = false) and auto-relock on hide(). Never commit real SECRET_KEY, ESPN_LEAGUE_ID, ESPN_S2, or ESPN_SWID values into backend/Code.gs.
+Privacy: Keep StocksView dollar balances hidden by default (valuesVisible = false) and auto-relock on hide(). Never commit real SECRET_KEY, ESPN_LEAGUE_ID, ESPN_S2, ESPN_SWID, or DISCORD_GUILD_ID values into backend/Code.gs.
 
 No Browser Popups: Never use alert(), confirm(), or prompt().
 
