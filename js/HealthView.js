@@ -300,7 +300,7 @@ export class HealthView {
 
           <div class="hlth-card-head">
             <div class="hlth-head-left">
-              <div id="readingQualifier" class="qualifier">MONTHLY AVERAGE</div>
+              <div id="readingQualifier" class="qualifier">DAILY AVERAGE</div>
               <div class="primary-row">
                 <span id="readingPrimaryValue" class="primary-val">--</span>
                 <span id="readingPrimaryUnit" class="primary-unit"></span>
@@ -642,7 +642,16 @@ export class HealthView {
           avgLine: series.rawAvg,
           tooltipTitles: series.tooltipTitles,
           yTickFormatter: v => this.formatDurationAxis(v),
-          tooltipLabel: c => (c.parsed.y !== null ? this.formatDuration(c.parsed.y) : "No data")
+          tooltipLabel: c => {
+            if (c.parsed.y === null) return "No data";
+            const meta = Array.isArray(series.monthlyMeta) ? series.monthlyMeta[c.dataIndex] : null;
+            const dailyStr = `${this.formatDuration(c.parsed.y)}/d`;
+            if (!meta) return dailyStr;
+            const totalStr = this.formatDuration(meta.totalMins);
+            return meta.isCurrent
+              ? `${dailyStr} · ${totalStr} (${meta.days}d)`
+              : `${dailyStr} · ${totalStr} total`;
+          }
         });
       }
     }
@@ -888,6 +897,17 @@ export class HealthView {
     };
   }
 
+  getDaysForReadingMonth(year, month1To12) {
+    const now = new Date();
+    const curY = now.getFullYear();
+    const curM = now.getMonth() + 1;
+    const fullDays = new Date(year, month1To12, 0).getDate();
+    if (year === curY && month1To12 === curM) {
+      return { days: Math.max(1, now.getDate()), isCurrent: true };
+    }
+    return { days: fullDays, isCurrent: false };
+  }
+
   buildReadingTimeSeries(scale, offset) {
     const byMonth = new Map();
     this.reading.forEach(r => {
@@ -906,13 +926,14 @@ export class HealthView {
 
       if (!validKeys.length) {
         return {
-          qualifier: "ALL-TIME AVG / MO",
+          qualifier: "ALL-TIME DAILY AVG",
           headlineValue: "--",
           rawAvg: null,
           totalText: "",
           dateRangeLabel: "All Time",
           labels: [],
-          values: []
+          values: [],
+          monthlyMeta: []
         };
       }
 
@@ -921,7 +942,9 @@ export class HealthView {
 
       const labels = [];
       const values = [];
-      const validVals = [];
+      const monthlyMeta = [];
+      let sumTotalMins = 0;
+      let sumTotalDays = 0;
 
       let y = startY;
       let m = startM;
@@ -932,11 +955,16 @@ export class HealthView {
 
         const row = byMonth.get(ym);
         if (row && this.isValidNumber(row.readingMinutes)) {
-          const mins = Number(row.readingMinutes);
-          values.push(mins);
-          validVals.push(mins);
+          const totalMins = Number(row.readingMinutes);
+          const { days, isCurrent } = this.getDaysForReadingMonth(y, m);
+          const dailyAvg = Math.round(totalMins / days);
+          values.push(dailyAvg);
+          monthlyMeta.push({ totalMins, days, isCurrent });
+          sumTotalMins += totalMins;
+          sumTotalDays += days;
         } else {
           values.push(null);
+          monthlyMeta.push(null);
         }
 
         m += 1;
@@ -946,19 +974,19 @@ export class HealthView {
         }
       }
 
-      const totalMins = validVals.reduce((a, b) => a + b, 0);
-      const rawAvg = validVals.length ? Math.round(totalMins / validVals.length) : null;
+      const rawAvg = sumTotalDays > 0 ? Math.round(sumTotalMins / sumTotalDays) : null;
       const fmtMonthYear = (yr, mo) =>
         new Date(yr, mo - 1, 1).toLocaleDateString("en-US", { month: "short", year: "2-digit" });
 
       return {
-        qualifier: "ALL-TIME AVG / MO",
+        qualifier: "ALL-TIME DAILY AVG",
         headlineValue: rawAvg !== null ? this.formatDuration(rawAvg) : "--",
         rawAvg,
-        totalText: validVals.length ? `${this.formatDuration(totalMins)} total` : "",
+        totalText: sumTotalDays > 0 ? `${this.formatDuration(sumTotalMins)} total` : "",
         dateRangeLabel: `${fmtMonthYear(startY, startM)} – ${fmtMonthYear(endY, endM)}`,
         labels,
-        values
+        values,
+        monthlyMeta
       };
     }
 
@@ -968,7 +996,9 @@ export class HealthView {
     const monthLetters = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
     const tooltipTitles = [];
     const values = [];
-    const validVals = [];
+    const monthlyMeta = [];
+    let sumTotalMins = 0;
+    let sumTotalDays = 0;
 
     for (let m = 1; m <= 12; m++) {
       const ym = `${yearStr}-${String(m).padStart(2, "0")}`;
@@ -977,26 +1007,31 @@ export class HealthView {
       );
       const row = byMonth.get(ym);
       if (row && this.isValidNumber(row.readingMinutes)) {
-        const mins = Number(row.readingMinutes);
-        values.push(mins);
-        validVals.push(mins);
+        const totalMins = Number(row.readingMinutes);
+        const { days, isCurrent } = this.getDaysForReadingMonth(targetYear, m);
+        const dailyAvg = Math.round(totalMins / days);
+        values.push(dailyAvg);
+        monthlyMeta.push({ totalMins, days, isCurrent });
+        sumTotalMins += totalMins;
+        sumTotalDays += days;
       } else {
         values.push(null);
+        monthlyMeta.push(null);
       }
     }
 
-    const totalMins = validVals.reduce((a, b) => a + b, 0);
-    const rawAvg = validVals.length ? Math.round(totalMins / validVals.length) : null;
+    const rawAvg = sumTotalDays > 0 ? Math.round(sumTotalMins / sumTotalDays) : null;
 
     return {
-      qualifier: "MONTHLY AVERAGE",
+      qualifier: "DAILY AVERAGE",
       headlineValue: rawAvg !== null ? this.formatDuration(rawAvg) : "--",
       rawAvg,
-      totalText: validVals.length ? `${this.formatDuration(totalMins)} total` : "",
+      totalText: sumTotalDays > 0 ? `${this.formatDuration(sumTotalMins)} total` : "",
       dateRangeLabel: yearStr,
       labels: monthLetters,
       tooltipTitles,
-      values
+      values,
+      monthlyMeta
     };
   }
 

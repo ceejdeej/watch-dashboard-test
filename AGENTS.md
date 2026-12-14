@@ -35,7 +35,7 @@ doPost upserts by Date and must never overwrite existing non-empty fields (espec
 
 Reading: Month | Time | Books
 
-Manual end-of-month entries. Month accepts Dates or YYYY-MM / "Jan 2026" strings (normalized to YYYY-MM). Time is flexibly parsed into minutes from formats like 12h 30m, 45m, 12:30, Google Sheets durations, or plain minutes. Books stores monthly completed counts (frontend computes cumulative running totals).
+Monthly entries (manual or via Watch Shortcut POST). Month accepts Dates or YYYY-MM / "Jan 2026" strings (normalized to YYYY-MM). Time is flexibly parsed into minutes from formats like 12h 30m, 45m, 12:30, Watch keypad H.MM shorthand (14.25 -> 14h 25m), Google Sheets durations, or plain minutes. Frontend plots Reading Time as daily average per month (past months ÷ calendar days; current month ÷ days elapsed so far) with monthly totals in tooltips. Books stores monthly completed counts (frontend computes cumulative running totals).
 
 Exercise: Day | Title | Type | Name | Weight | SetsReps | BW
 
@@ -86,7 +86,8 @@ ApiClient.hydrateNflScoreboardIfNeeded() provides a direct CORS fallback to ESPN
 
 Apple Shortcuts (POST /exec):
 
-Daily automation / manual Watch sync sends { key, date, steps, activeEnergy, exerciseMinutes, weight, screenTimeMinutes } (or { key, rows: [...] }).
+- Health sync: sends { key, date, steps, activeEnergy, exerciseMinutes, weight, screenTimeMinutes } (or { key, rows: [...] }).
+- Reading log (type: "reading"): sends { key, type: "reading", month: "this" | "last" | "YYYY-MM", time, books } to upsertReadingRow(). Non-destructive to blank fields; time supports Watch H.MM keypad shorthand (14.25 -> 14h 25m) or text durations; books supports exact numbers or signed deltas (e.g. "+1"). Returns { status: "ok", summary, ... } for Watch notification confirmation.
 
 
 4. UI Architecture & Engineering Guardrails
