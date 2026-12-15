@@ -479,7 +479,7 @@ class DashboardApp {
       exTile.dataset.cycleState = cycleState;
       const barColor = cycleState === "late" ? "var(--red)" : (cycleState === "warn" ? "var(--orange)" : "var(--lime)");
       const statusHtml = ex
-        ? `<span class="hub-ex-status" style="color: ${barColor};">Day ${ex.dayNum}/${ex.targetDays} · ${ex.badgeText}</span>`
+        ? `<span class="hub-ex-status" style="color: ${barColor};"><span class="hub-ex-days">Day ${ex.dayNum}/${ex.targetDays}</span> · ${ex.badgeText}</span>`
         : `<span class="tile-meta">Tap to view lifts</span>`;
 
       exTile.innerHTML = `

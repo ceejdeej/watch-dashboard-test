@@ -191,12 +191,12 @@ export class HealthView {
       <!-- BODY TAB (Monthly Summary Switcher + Activity Card + Weight Card) -->
       <div id="healthBodyPanel" class="${this.activeTab === "body" ? "" : "hidden"}">
         <div class="metric-card hlth-summary-bar" role="tablist" aria-label="Activity Metric">
-          <button type="button" data-activity="steps" class="hlth-sum-btn active" style="--sum-accent: var(--rose);">
+          <button type="button" data-activity="steps" class="hlth-sum-btn active" style="--sum-accent: var(--orange);">
             <span class="hlth-sum-lbl">STEPS</span>
             <span id="sumStepsVal" class="hlth-sum-val">--</span>
             <span class="hlth-sum-bar"></span>
           </button>
-          <button type="button" data-activity="energy" class="hlth-sum-btn" style="--sum-accent: var(--orange);">
+          <button type="button" data-activity="energy" class="hlth-sum-btn" style="--sum-accent: var(--rose);">
             <span class="hlth-sum-lbl">ENERGY</span>
             <span id="sumEnergyVal" class="hlth-sum-val">--</span>
             <span class="hlth-sum-bar"></span>
@@ -213,7 +213,7 @@ export class HealthView {
           <div class="hlth-card-head">
             <div class="hlth-head-left">
               <div class="hlth-title-row">
-                <div id="activityTitle" class="card-title" style="color: var(--rose);">Steps</div>
+                <div id="activityTitle" class="card-title" style="color: var(--orange);">Steps</div>
                 <span id="activityDeltaBadge" class="delta-pill hidden"></span>
               </div>
               <div id="activityQualifier" class="qualifier" style="margin-top: 4px;">DAILY AVERAGE</div>
@@ -469,9 +469,9 @@ export class HealthView {
 
     if (metric === "activity") {
       const actMeta = {
-        steps: { field: "steps", title: "Steps", color: "#fb7185", unit: "steps" },
-        energy: { field: "activeEnergy", title: "Active Energy", color: "#ff9f0a", unit: "kcal" },
-        exercise: { field: "exerciseMinutes", title: "Exercise Minutes", color: "#a3e635", unit: "min" }
+        steps: { field: "steps", title: "Steps", color: "#ff9f0a", unit: "steps" },
+        energy: { field: "activeEnergy", title: "Active Energy", color: "#fb7185", unit: "kcal" },
+        exercise: { field: "exerciseMinutes", title: "Exercise Minutes", color: "#c4f766", unit: "min" }
       }[this.activeActivity];
 
       const series = this.buildMetricSeries(actMeta.field, scale, offset);

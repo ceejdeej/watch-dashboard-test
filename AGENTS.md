@@ -108,8 +108,8 @@ Module Conventions:
 - Social Sub-Hub: Expandable Watermark Hero cards housing Discord, Fantasy, and future social/feed apps.
 
 OLED True-Black Palette & Ambient Tints:
-- Background #000000, elevated cards #1b1b1e → #131316, borders/controls #2c2c30, muted text #8e8e93.
-- Accents: --rose (#fb7185, Health), --lime (#a3e635, Exercise), --purple (#bf5af2, Stocks), --discord (#5865f2) / --blue (#0a84ff, Social/Fantasy), plus semantic --green (#30d158), --orange (#ff9f0a), --red (#ff375f).
+- Background #000000, elevated cards #1b1b1e → #131316, borders/controls #2c2c30, muted text #b2b2bc.
+- Accents: --rose (#fb7185, Health), --lime (#c4f766, Exercise), --purple (#bf5af2, Stocks), --discord (#5865f2) / --blue (#0a84ff, Social/Fantasy), plus semantic --green (#30d158), --orange (#ff9f0a), --red (#ff375f).
 - document.body.dataset.route drives the subtle top radial ambient glow (body::before) and route-matched .page-title color.
 
 Watch Performance: Always set animation: false on Chart.js instances and destroy previous chart instances before re-rendering.
