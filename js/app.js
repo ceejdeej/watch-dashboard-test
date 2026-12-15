@@ -554,11 +554,14 @@ class DashboardApp {
     const stkTile = document.getElementById("hubStocksTile");
     if (stkTile) {
       const stk = this.views.stocks.getHubTileData();
-      let pctText = "--";
+      let pctHtml = "--";
       let pctCls = "";
       if (stk && stk.dayPct !== null) {
-        pctText = `${stk.dayPct >= 0 ? "+" : ""}${stk.dayPct.toFixed(2)}%`;
-        pctCls = stk.dayPct >= 0 ? "is-good" : "is-warn";
+        const sign = stk.dayPct >= 0 ? "+" : "";
+        const numStr = stk.dayPct.toFixed(2);
+        const fullStr = `${sign}${numStr}%`;
+        pctHtml = `${sign}${numStr}<span class="hub-pct-sym">%</span>`;
+        pctCls = `${stk.dayPct >= 0 ? "is-good" : "is-warn"}${fullStr.length >= 7 ? " is-long" : ""}`;
       }
 
       const allocHtml = stk && stk.allocation && stk.allocation.length ? `
@@ -611,7 +614,7 @@ class DashboardApp {
           ${stkTs}
         </div>
         <div class="hub-hero-center">
-          <div class="hub-big-num is-pct ${pctCls}">${pctText}</div>
+          <div class="hub-big-num is-pct ${pctCls}">${pctHtml}</div>
         </div>
         ${holdingsVisualHtml}
       `;

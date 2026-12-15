@@ -17,7 +17,7 @@ Zero build step—pure static HTML, CSS, and native ES Modules (type="module"). 
     HealthView.js       # Body (3-metric switcher STEPS/ENERGY/ACTIVE + Weight) & Mind (Screen Time + unified Reading Time/Books)
     ExerciseView.js     # 5/3/1 Workout calculator (collapsible warm-ups, compact assistance) & Progress (TM switcher, Last 10/All, Cycle Deviation)
     StocksView.js       # Portfolio hero (discreet eye-slash privacy lock, auto-relock on leave) & inline Holdings | Watchlist card
-    FantasyView.js      # ESPN Fantasy Football (Hero matchup + win prob, Matchup/League/Scores/Standings tabs; inside Social)
+    FantasyView.js      # ESPN Fantasy Football (Hero matchup + win prob, Lineup/League/NFL/Rank tabs; inside Social)
     DiscordView.js      # Live Discord Server Widget presence (Active/Idle/DND strip, active Voice Channels, deduplicated Also Online; inside Social)
 backend/
   Code.gs               # Google Apps Script backend (gitignored locally; must be manually pasted & redeployed as a new version in Apps Script)
@@ -109,7 +109,7 @@ Module Conventions:
 
 OLED True-Black Palette & Ambient Tints:
 - Background #000000, elevated cards #1b1b1e → #131316, borders/controls #2c2c30, muted text #b2b2bc.
-- Accents: --rose (#fb7185, Health), --lime (#c4f766, Exercise), --purple (#bf5af2, Stocks), --discord (#5865f2) / --blue (#0a84ff, Social/Fantasy), plus semantic --green (#30d158), --orange (#ff9f0a), --red (#ff375f).
+- Accents: --rose (#fb7185, Health), --lime (#c4f766, Exercise), --purple (#bf5af2, Stocks), --discord (#7b88ff text / #5865f2 glass) / --blue (#0a84ff, Social/Fantasy), plus semantic --green (#30d158), --orange (#ff9f0a), --red (#ff375f).
 - document.body.dataset.route drives the subtle top radial ambient glow (body::before) and route-matched .page-title color.
 
 Watch Performance: Always set animation: false on Chart.js instances and destroy previous chart instances before re-rendering.

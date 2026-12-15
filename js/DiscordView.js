@@ -207,9 +207,9 @@ export class DiscordView {
 
     const statusStripHtml = onlineMembers.length ? `
       <div class="dc-status-strip">
-        <span class="dc-stat-item"><span class="dc-status-dot dc-online"></span>${activeCount} Active</span>
-        <span class="dc-stat-item"><span class="dc-status-dot dc-idle"></span>${idleCount} Idle</span>
-        <span class="dc-stat-item"><span class="dc-status-dot dc-dnd"></span>${dndCount} DND</span>
+        <span class="dc-stat-item"><span class="dc-status-dot dc-online"></span><strong class="dc-stat-num">${activeCount}</strong> Active</span>
+        <span class="dc-stat-item"><span class="dc-status-dot dc-idle"></span><strong class="dc-stat-num">${idleCount}</strong> Idle</span>
+        <span class="dc-stat-item"><span class="dc-status-dot dc-dnd"></span><strong class="dc-stat-num">${dndCount}</strong> DND</span>
       </div>
     ` : "";
 

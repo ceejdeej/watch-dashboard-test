@@ -96,7 +96,7 @@ export class FantasyView {
             <div class="ff-side">
               <div class="ff-team-abbrev">${me.abbrev}</div>
               <div class="ff-team-name">${me.name}</div>
-              <div class="ff-score-big">${this.fmtPts(myScore)}</div>
+              <div class="ff-score-big ${opp && diff < 0 ? "is-trailing" : ""}">${this.fmtPts(myScore)}</div>
               <div class="ff-proj-sub">Proj ${this.fmtPts(me.projected)} · ${me.record}</div>
             </div>
 
@@ -104,14 +104,14 @@ export class FantasyView {
 
             ${opp ? `
               <div class="ff-side ff-side-right">
-                <div class="ff-team-abbrev">${opp.abbrev}</div>
+                <div class="ff-team-abbrev is-opp">${opp.abbrev}</div>
                 <div class="ff-team-name">${opp.name}</div>
-                <div class="ff-score-big">${this.fmtPts(oppScore)}</div>
+                <div class="ff-score-big ${diff > 0 ? "is-trailing" : ""}">${this.fmtPts(oppScore)}</div>
                 <div class="ff-proj-sub">Proj ${this.fmtPts(opp.projected)} · ${opp.record}</div>
               </div>
             ` : `
               <div class="ff-side ff-side-right">
-                <div class="ff-team-abbrev">BYE</div>
+                <div class="ff-team-abbrev is-opp">BYE</div>
                 <div class="ff-team-name">Bye Week</div>
                 <div class="ff-score-big">--</div>
               </div>
@@ -121,9 +121,9 @@ export class FantasyView {
           ${opp ? `
             <div class="ff-prob-wrap">
               <div class="ff-prob-row">
-                <span class="ff-prob-val ${myProb >= 50 ? "is-fav" : ""}">${myProb}%</span>
+                <span class="ff-prob-val ${myProb >= 50 ? "is-fav is-good" : ""}">${myProb}%</span>
                 <span class="ff-prob-lbl">WIN PROB</span>
-                <span class="ff-prob-val ${oppProb > 50 ? "is-fav" : ""}">${oppProb}%</span>
+                <span class="ff-prob-val ${oppProb > 50 ? "is-fav is-warn" : ""}">${oppProb}%</span>
               </div>
               <div class="ff-bar-track" aria-label="Win probability">
                 <div class="ff-bar-me" style="width: ${Math.max(4, Math.min(96, myProb))}%;"></div>
@@ -137,10 +137,10 @@ export class FantasyView {
 
     const tabsHtml = `
       <div class="ff-subtabs" role="tablist">
-        <button data-ff-tab="matchup" class="ff-tab-btn ${this.activeTab === "matchup" ? "active" : ""}">Matchup</button>
+        <button data-ff-tab="matchup" class="ff-tab-btn ${this.activeTab === "matchup" ? "active" : ""}">Lineup</button>
         <button data-ff-tab="league" class="ff-tab-btn ${this.activeTab === "league" ? "active" : ""}">League</button>
-        <button data-ff-tab="scores" class="ff-tab-btn ${this.activeTab === "scores" ? "active" : ""}">Scores</button>
-        <button data-ff-tab="standings" class="ff-tab-btn ${this.activeTab === "standings" ? "active" : ""}">Standings</button>
+        <button data-ff-tab="scores" class="ff-tab-btn ${this.activeTab === "scores" ? "active" : ""}">NFL</button>
+        <button data-ff-tab="standings" class="ff-tab-btn ${this.activeTab === "standings" ? "active" : ""}">Rank</button>
       </div>
     `;
 

@@ -335,7 +335,7 @@ export class ExerciseView {
         <div class="ex-card-header">
           <div>
             <div class="ex-card-title">${activeDay.mainLift}</div>
-            <div class="ex-card-sub">${scheme.label} · TM ${this.formatNum(effectiveTM)}${isBodyweightLift ? ` · BW ${this.formatNum(activeDay.bw)}` : ""}</div>
+            <div class="ex-card-sub">${scheme.label} · <strong style="color: var(--text);">TM ${this.formatNum(effectiveTM)}</strong>${isBodyweightLift ? ` · BW ${this.formatNum(activeDay.bw)}` : ""}</div>
           </div>
         </div>
 
@@ -344,17 +344,6 @@ export class ExerciseView {
             <span>Warm-up Sets (${warmupSets.length})</span>
             <span>${this.showWarmups ? "▴" : "▾"}</span>
           </button>
-          ${this.showWarmups ? `
-            <div class="ex-list" style="margin-bottom: 8px;">
-              ${warmupSets.map(row => `
-                <div class="ex-watch-row is-warmup">
-                  <span class="ex-num-big">${row.sets}</span>
-                  <span class="ex-num-big">${row.reps}</span>
-                  <span class="ex-wt-big ${row.isAssisted ? "is-assisted" : ""}">${row.displayWeight}</span>
-                </div>
-              `).join("")}
-            </div>
-          ` : ""}
         ` : ""}
 
         <div class="ex-watch-head">
@@ -362,6 +351,18 @@ export class ExerciseView {
           <span class="ex-col-center">REPS</span>
           <span class="ex-col-right">WEIGHT</span>
         </div>
+
+        ${warmupSets.length && this.showWarmups ? `
+          <div class="ex-list" style="margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
+            ${warmupSets.map(row => `
+              <div class="ex-watch-row is-warmup">
+                <span class="ex-num-big">${row.sets}</span>
+                <span class="ex-num-big">${row.reps}</span>
+                <span class="ex-wt-big ${row.isAssisted ? "is-assisted" : ""}">${row.displayWeight}</span>
+              </div>
+            `).join("")}
+          </div>
+        ` : ""}
 
         <div class="ex-list">
           ${workSets.map(row => {
@@ -520,7 +521,7 @@ export class ExerciseView {
 
       <!-- Last 10 | All Range Toolbar -->
       <div class="ex-prog-toolbar">
-        <span class="ex-selector-label">SHOWING ${visible.length} OF ${this.cycles.length} CYCLES</span>
+        <span class="ex-selector-label">${visible.length} / ${this.cycles.length} CYCLES</span>
         <div class="segmented" role="tablist" aria-label="Cycle Range">
           <button data-prog-range="10" class="scale-tab ${this.progressRange === "10" ? "active" : ""}">Last 10</button>
           <button data-prog-range="all" class="scale-tab ${this.progressRange === "all" ? "active" : ""}">All</button>
@@ -620,7 +621,7 @@ export class ExerciseView {
     const r = parseInt(clean.slice(0, 2), 16) || 48;
     const g = parseInt(clean.slice(2, 4), 16) || 209;
     const b = parseInt(clean.slice(4, 6), 16) || 88;
-    const grad = ctx.createLinearGradient(0, 0, 0, canvas.clientHeight || 128);
+    const grad = ctx.createLinearGradient(0, 0, 0, canvas.clientHeight || 142);
     grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.28)`);
     grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0.02)`);
 
@@ -655,11 +656,13 @@ export class ExerciseView {
           legend: { display: false },
           tooltip: {
             backgroundColor: "#2c2c2e",
-            borderColor: "rgba(255, 255, 255, 0.12)",
+            borderColor: "rgba(255, 255, 255, 0.14)",
             borderWidth: 1,
-            titleColor: "#8e8e93",
+            titleColor: "#b8b8c4",
+            titleFont: { weight: "600", size: 11.5 },
             bodyColor: "#ffffff",
-            bodyFont: { weight: "700", size: 12 },
+            bodyFont: { weight: "700", size: 13.5 },
+            padding: 9,
             displayColors: false,
             callbacks: {
               label: c => (c.parsed.y !== null ? `${c.parsed.y} lbs TM` : "No data")
@@ -669,10 +672,10 @@ export class ExerciseView {
         scales: {
           x: {
             grid: { display: false },
-            border: { color: "#3a3a3c" },
+            border: { color: "#44444c" },
             ticks: {
-              color: "#8e8e93",
-              font: { size: 9.5, weight: "600" },
+              color: "#b8b8c4",
+              font: { size: 11, weight: "700" },
               maxRotation: 0,
               autoSkip: true,
               maxTicksLimit: 5
@@ -684,8 +687,8 @@ export class ExerciseView {
             border: { display: false },
             grid: { color: "#2c2c2e", lineWidth: 1 },
             ticks: {
-              color: "#8e8e93",
-              font: { size: 10, weight: "500" },
+              color: "#b8b8c4",
+              font: { size: 11.5, weight: "600" },
               maxTicksLimit: 4
             }
           }
@@ -745,9 +748,13 @@ export class ExerciseView {
           legend: { display: false },
           tooltip: {
             backgroundColor: "#2c2c2e",
-            titleColor: "#8e8e93",
+            borderColor: "rgba(255, 255, 255, 0.14)",
+            borderWidth: 1,
+            titleColor: "#b8b8c4",
+            titleFont: { weight: "600", size: 11.5 },
             bodyColor: "#ffffff",
-            bodyFont: { weight: "700", size: 12 },
+            bodyFont: { weight: "700", size: 13.5 },
+            padding: 9,
             displayColors: false,
             filter: item => item.datasetIndex === 0,
             callbacks: {
@@ -765,10 +772,10 @@ export class ExerciseView {
         scales: {
           x: {
             grid: { display: false },
-            border: { color: "#3a3a3c" },
+            border: { color: "#44444c" },
             ticks: {
-              color: "#8e8e93",
-              font: { size: 9.5, weight: "600" },
+              color: "#b8b8c4",
+              font: { size: 11, weight: "700" },
               maxRotation: 0,
               autoSkip: true,
               maxTicksLimit: 5
@@ -784,8 +791,8 @@ export class ExerciseView {
               lineWidth: c => (c.tick && c.tick.value === 0 ? 1.5 : 1)
             },
             ticks: {
-              color: "#8e8e93",
-              font: { size: 10, weight: "500" },
+              color: "#b8b8c4",
+              font: { size: 11.5, weight: "600" },
               maxTicksLimit: 4,
               callback: v => (v > 0 ? `+${v}d` : `${v}d`)
             }

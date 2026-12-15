@@ -161,13 +161,13 @@ export class HealthView {
     const dateNavHtml = (dateId) => `
       <div class="hlth-date-nav">
         <button data-shift="-1" class="hlth-nav-btn prev-period-btn" aria-label="Previous period">
-          <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
           </svg>
         </button>
         <span id="${dateId}" class="period-badge">--</span>
         <button data-shift="1" class="hlth-nav-btn next-period-btn" aria-label="Next period" disabled>
-          <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
           </svg>
         </button>
@@ -1374,7 +1374,7 @@ export class HealthView {
 
     // OLED vertical gradient for bars and filled area lines
     const makeGradient = (chartCtx, topAlpha, botAlpha) => {
-      const grad = chartCtx.createLinearGradient(0, 0, 0, canvas.clientHeight || 128);
+      const grad = chartCtx.createLinearGradient(0, 0, 0, canvas.clientHeight || 142);
       grad.addColorStop(0, this.hexToRgba(color, topAlpha));
       grad.addColorStop(1, this.hexToRgba(color, botAlpha));
       return grad;
@@ -1437,8 +1437,8 @@ export class HealthView {
     }
 
     const yTickOpts = {
-      color: "#8e8e93",
-      font: { size: 10, weight: "500" },
+      color: "#b8b8c4",
+      font: { size: 11.5, weight: "600" },
       maxTicksLimit: 3,
       callback: opts.yTickFormatter || (v => (v >= 1000 ? `${(v / 1000).toFixed(v % 1000 === 0 ? 0 : 1)}k` : v))
     };
@@ -1450,7 +1450,7 @@ export class HealthView {
     const plugins = [];
     if (!isLine && typeof opts.avgLine === "number" && opts.avgLine > 0) {
       const avgVal = opts.avgLine;
-      const lineColor = this.hexToRgba(color, 0.45);
+      const lineColor = this.hexToRgba(color, 0.60);
       plugins.push({
         id: "avgRefLine",
         afterDatasetsDraw(chart) {
@@ -1462,7 +1462,7 @@ export class HealthView {
           c.beginPath();
           c.setLineDash([4, 3]);
           c.strokeStyle = lineColor;
-          c.lineWidth = 1.2;
+          c.lineWidth = 1.4;
           c.moveTo(chartArea.left, yPos);
           c.lineTo(chartArea.right, yPos);
           c.stroke();
@@ -1507,11 +1507,13 @@ export class HealthView {
           legend: { display: false },
           tooltip: {
             backgroundColor: "#2c2c2e",
-            borderColor: "rgba(255, 255, 255, 0.12)",
+            borderColor: "rgba(255, 255, 255, 0.14)",
             borderWidth: 1,
-            titleColor: "#8e8e93",
+            titleColor: "#b8b8c4",
+            titleFont: { weight: "600", size: 11.5 },
             bodyColor: "#ffffff",
-            bodyFont: { weight: "700", size: 12 },
+            bodyFont: { weight: "700", size: 13.5 },
+            padding: 9,
             displayColors: false,
             callbacks: tooltipCallbacks
           }
@@ -1519,10 +1521,10 @@ export class HealthView {
         scales: {
           x: {
             grid: { display: false },
-            border: { color: "#3a3a3c" },
+            border: { color: "#44444c" },
             ticks: {
-              color: "#8e8e93",
-              font: { size: 10, weight: "600" },
+              color: "#b8b8c4",
+              font: { size: 11.5, weight: "700" },
               maxRotation: 0,
               autoSkip: false,
               ...(xTickCallback ? { callback: xTickCallback } : {})
