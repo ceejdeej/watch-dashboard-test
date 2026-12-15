@@ -90,6 +90,76 @@ class DashboardApp {
   }
 
   /**
+   * Returns true if the given US Eastern date falls on a standard NYSE holiday.
+   */
+  isNyseHoliday(et) {
+    const { year, month, day, dow } = et;
+    const key = `${month}-${day}`;
+    const observed = (m, d) => {
+      const dt = new Date(year, m - 1, d);
+      const w = dt.getDay();
+      if (w === 6) return `${dt.getMonth() + 1}-${dt.getDate() - 1}`; // Sat -> Fri
+      if (w === 0) return `${dt.getMonth() + 1}-${dt.getDate() + 1}`; // Sun -> Mon
+      return `${m}-${d}`;
+    };
+    const nthWeekday = (m, targetDow, n) => {
+      const firstDow = new Date(year, m - 1, 1).getDay();
+      const d = 1 + ((targetDow - firstDow + 7) % 7) + (n - 1) * 7;
+      return `${m}-${d}`;
+    };
+    const lastWeekday = (m, targetDow) => {
+      const lastDate = new Date(year, m, 0);
+      const d = lastDate.getDate() - ((lastDate.getDay() - targetDow + 7) % 7);
+      return `${m}-${d}`;
+    };
+    // Good Friday (2 days before Gregorian Easter Sunday)
+    const a = year % 19;
+    const b = Math.floor(year / 100);
+    const c = year % 100;
+    const d = Math.floor(b / 4);
+    const e = b % 4;
+    const f = Math.floor((b + 8) / 25);
+    const g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4);
+    const k = c % 4;
+    const l = (32 + 2 * e + 2 * i - h - k) % 7;
+    const mCalc = Math.floor((a + 11 * h + 22 * l) / 451);
+    const easterMonth = Math.floor((h + l - 7 * mCalc + 114) / 31);
+    const easterDay = ((h + l - 7 * mCalc + 114) % 31) + 1;
+    const gf = new Date(year, easterMonth - 1, easterDay - 2);
+    const goodFriday = `${gf.getMonth() + 1}-${gf.getDate()}`;
+
+    // Dec 31 observed when Jan 1 of next year falls on Saturday
+    const nextJan1Observed = new Date(year + 1, 0, 1).getDay() === 6 ? "12-31" : "";
+
+    if (dow === 0 || dow === 6) return false;
+    const holidays = new Set([
+      observed(1, 1),          // New Year's Day
+      nextJan1Observed,        // Next New Year's Day observed on Fri Dec 31
+      nthWeekday(1, 1, 3),     // MLK Day
+      nthWeekday(2, 1, 3),     // Presidents' Day
+      goodFriday,              // Good Friday
+      lastWeekday(5, 1),       // Memorial Day
+      observed(6, 19),         // Juneteenth
+      observed(7, 4),          // Independence Day
+      nthWeekday(9, 1, 1),     // Labor Day
+      nthWeekday(11, 4, 4),    // Thanksgiving Day
+      observed(12, 25)         // Christmas Day
+    ]);
+    return holidays.has(key);
+  }
+
+  /**
+   * Returns true during regular US equity trading hours (Mon-Fri 9:30 AM - 4:00 PM ET, excl. NYSE holidays).
+   */
+  isUsMarketOpen(now = new Date()) {
+    const et = this.getEasternParts(now);
+    if (et.dow < 1 || et.dow > 5 || this.isNyseHoliday(et)) return false;
+    return et.mins >= (9 * 60 + 30) && et.mins < (16 * 60);
+  }
+
+  /**
    * Option A (Stocks): Auto-sync on Hub during US market hours (Mon-Fri 9:25 AM - 4:15 PM ET),
    * or once after the most recent 4:15 PM ET close if cache predates that close.
    */
@@ -100,22 +170,22 @@ class DashboardApp {
 
     const etNow = this.getEasternParts(now);
     const etSync = this.getEasternParts(new Date(cached.syncedAt));
-    const isWeekday = etNow.dow >= 1 && etNow.dow <= 5;
+    const isTradingDay = etNow.dow >= 1 && etNow.dow <= 5 && !this.isNyseHoliday(etNow);
     const OPEN_MINS = 9 * 60 + 25;   // 9:25 AM ET
     const CLOSE_MINS = 16 * 60 + 15; // 4:15 PM ET (allows 15m Google Finance settle)
 
-    if (isWeekday && etNow.mins >= OPEN_MINS && etNow.mins <= CLOSE_MINS) {
+    if (isTradingDay && etNow.mins >= OPEN_MINS && etNow.mins <= CLOSE_MINS) {
       return true;
     }
 
     // Determine the most recent completed trading day's YYYY-MM-DD in ET
     let lastCloseDayKey = etNow.dayKey;
-    if (!isWeekday || etNow.mins < OPEN_MINS) {
+    if (!isTradingDay || etNow.mins < OPEN_MINS) {
       const probe = new Date(now.getTime());
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 6; i++) {
         probe.setDate(probe.getDate() - 1);
         const p = this.getEasternParts(probe);
-        if (p.dow >= 1 && p.dow <= 5) {
+        if (p.dow >= 1 && p.dow <= 5 && !this.isNyseHoliday(p)) {
           lastCloseDayKey = p.dayKey;
           break;
         }
@@ -293,6 +363,7 @@ class DashboardApp {
 
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden && this.activeRoute === "hub") {
+        this.renderHubTiles();
         this.autoSyncHubWidgets();
       }
     });
@@ -515,7 +586,7 @@ class DashboardApp {
           : `<div class="hub-wt-trend is-neutral">${h.latestWeight} <span class="hub-wt-unit">lb</span></div>`;
         const sparkColor = h.weightDeltaClass === "is-good"
           ? "#30d158"
-          : (h.weightDeltaClass === "is-warn" ? "#ff375f" : "#fb7185");
+          : (h.weightDeltaClass === "is-warn" ? "#ff375f" : "#ff5c7c");
         const sparkSvg = this.buildMiniSparklineSvg(h.weightSeries, sparkColor);
         weightSectionHtml = `
           <div class="hub-mid-section hub-wt-section">
@@ -606,6 +677,7 @@ class DashboardApp {
       `;
 
       const stkTs = this.renderModuleTimestampHtml("stocks");
+      const marketOpen = this.isUsMarketOpen();
       stkTile.innerHTML = `
         <div class="tile-head">
           <span class="tile-kicker is-inline" style="color: var(--purple);">
@@ -615,6 +687,7 @@ class DashboardApp {
         </div>
         <div class="hub-hero-center">
           <div class="hub-big-num is-pct ${pctCls}">${pctHtml}</div>
+          <div class="hub-big-sub ${marketOpen ? "is-mkt-open" : ""}">${marketOpen ? `<span class="hub-mkt-dot"></span>Market Open` : "Market Closed"}</div>
         </div>
         ${holdingsVisualHtml}
       `;

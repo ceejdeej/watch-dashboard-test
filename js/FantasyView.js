@@ -54,6 +54,19 @@ export class FantasyView {
     return Number(val || 0).toFixed(1);
   }
 
+  formatInjuryTag(raw) {
+    const s = String(raw || "").trim().toUpperCase();
+    if (!s || s === "ACTIVE" || s === "NORMAL") return "";
+    if (s === "Q" || s.startsWith("QUEST")) return "Q";
+    if (s === "O" || s === "OUT") return "O";
+    if (s === "D" || s.startsWith("DOUBT")) return "D";
+    if (s === "IR" || s.includes("RESERVE")) return "IR";
+    if (s === "P" || s.startsWith("PROB")) return "P";
+    if (s.startsWith("SUSP")) return "SUSP";
+    if (s.includes("DAY")) return "DTD";
+    return s.slice(0, 3);
+  }
+
   render() {
     if (!this.data || (!this.data.myMatchup && !(this.data.scoreboard && this.data.scoreboard.length))) {
       this.container.innerHTML = `
@@ -210,6 +223,7 @@ export class FantasyView {
             const isOpen = this.expandedPlayers.has(pKey);
             const statText = p.statLine || (p.gameState === "pre" ? "Game has not started yet" : "No stats recorded yet");
 
+            const injTag = this.formatInjuryTag(p.injury);
             return `
               <div class="ff-player-card ${isLive ? "is-live-game" : ""}">
                 <div class="ff-player-main">
@@ -218,7 +232,7 @@ export class FantasyView {
                     <div class="ff-player-info">
                       <div class="ff-player-name-row">
                         <span class="ff-player-name">${p.name}</span>
-                        ${p.injury ? `<span class="ff-inj-tag">${p.injury}</span>` : ""}
+                        ${injTag ? `<span class="ff-inj-tag ${injTag === "Q" ? "is-q" : ""}">${injTag}</span>` : ""}
                       </div>
                       ${p.gameText ? `
                         <div class="ff-game-line ${gameClass}">

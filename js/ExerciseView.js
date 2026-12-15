@@ -603,7 +603,7 @@ export class ExerciseView {
       "exTmChart",
       labels,
       visible.map(c => (isPull ? c.pullUpsTM : c.dipsTM)),
-      isPull ? "#c4f766" : "#0a84ff"
+      isPull ? "#9ee02e" : "#0a84ff"
     );
 
     const devItems = this.buildDeviationItems(visible);
@@ -705,7 +705,7 @@ export class ExerciseView {
     const labels = devItems.map(d => d.label);
     const barValues = devItems.map(d => d.deviation);
     const barColors = devItems.map(d => {
-      if (d.deviation <= 0) return "#c4f766";
+      if (d.deviation <= 0) return "#9ee02e";
       if (d.deviation <= 4) return "#ff9f0a";
       return "#ff375f";
     });
@@ -734,7 +734,7 @@ export class ExerciseView {
             showLine: false,
             pointRadius: 4.5,
             pointHoverRadius: 6,
-            pointBackgroundColor: "#c4f766",
+            pointBackgroundColor: "#9ee02e",
             pointBorderColor: "#000000",
             pointBorderWidth: 1.5
           }

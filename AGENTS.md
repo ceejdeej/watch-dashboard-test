@@ -109,7 +109,7 @@ Module Conventions:
 
 OLED True-Black Palette & Ambient Tints:
 - Background #000000, elevated cards #1b1b1e → #131316, borders/controls #2c2c30, muted text #b2b2bc.
-- Accents: --rose (#fb7185, Health), --lime (#c4f766, Exercise), --purple (#bf5af2, Stocks), --discord (#7b88ff text / #5865f2 glass) / --blue (#0a84ff, Social/Fantasy), plus semantic --green (#30d158), --orange (#ff9f0a), --red (#ff375f).
+- Accents: --rose (#ff5c7c, Health), --lime (#9ee02e, Exercise), --purple (#bf5af2, Stocks), --discord (#7b88ff text / #5865f2 glass) / --blue (#0a84ff, Social/Fantasy), plus semantic --green (#30d158), --orange (#ff9f0a), --red (#ff375f).
 - document.body.dataset.route drives the subtle top radial ambient glow (body::before) and route-matched .page-title color.
 
 Watch Performance: Always set animation: false on Chart.js instances and destroy previous chart instances before re-rendering.

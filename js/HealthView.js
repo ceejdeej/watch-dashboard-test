@@ -210,13 +210,14 @@ export class HealthView {
 
         <!-- Unified Activity Card -->
         <div class="metric-card swipeable-card" data-metric="activity" style="margin-bottom: 10px;">
+          <div class="card-top" style="margin-bottom: 6px;">
+            <div id="activityTitle" class="card-title" style="color: var(--orange);">Steps</div>
+            <span id="activityDeltaBadge" class="delta-pill hidden"></span>
+          </div>
+
           <div class="hlth-card-head">
             <div class="hlth-head-left">
-              <div class="hlth-title-row">
-                <div id="activityTitle" class="card-title" style="color: var(--orange);">Steps</div>
-                <span id="activityDeltaBadge" class="delta-pill hidden"></span>
-              </div>
-              <div id="activityQualifier" class="qualifier" style="margin-top: 4px;">DAILY AVERAGE</div>
+              <div id="activityQualifier" class="qualifier">DAILY AVERAGE</div>
               <div class="primary-row">
                 <span id="activityPrimaryValue" class="primary-val">--</span>
                 <span id="activityPrimaryUnit" class="primary-unit">steps</span>
@@ -235,13 +236,14 @@ export class HealthView {
 
         <!-- Dedicated Weight Card -->
         <div class="metric-card swipeable-card" data-metric="weight">
+          <div class="card-top" style="margin-bottom: 6px;">
+            <div class="card-title" style="color: var(--purple);">Weight</div>
+            <span id="weightDeltaBadge" class="delta-pill hidden"></span>
+          </div>
+
           <div class="hlth-card-head">
             <div class="hlth-head-left">
-              <div class="hlth-title-row">
-                <div class="card-title" style="color: var(--purple);">Weight</div>
-                <span id="weightDeltaBadge" class="delta-pill hidden"></span>
-              </div>
-              <div id="weightQualifier" class="qualifier" style="margin-top: 4px;">LATEST</div>
+              <div id="weightQualifier" class="qualifier">LATEST</div>
               <div class="primary-row">
                 <span id="weightPrimaryValue" class="primary-val">--</span>
                 <span class="primary-unit">lbs</span>
@@ -263,13 +265,14 @@ export class HealthView {
       <div id="healthMindPanel" class="${this.activeTab === "mind" ? "" : "hidden"}">
         <!-- Screen Time Card -->
         <div class="metric-card swipeable-card" data-metric="screenTime" style="margin-bottom: 10px;">
+          <div class="card-top" style="margin-bottom: 6px;">
+            <div class="card-title" style="color: var(--blue);">Screen Time</div>
+            <span id="screenTimeDeltaBadge" class="delta-pill hidden"></span>
+          </div>
+
           <div class="hlth-card-head">
             <div class="hlth-head-left">
-              <div class="hlth-title-row">
-                <div class="card-title" style="color: var(--blue);">Screen Time</div>
-                <span id="screenTimeDeltaBadge" class="delta-pill hidden"></span>
-              </div>
-              <div id="screenTimeQualifier" class="qualifier" style="margin-top: 4px;">DAILY AVERAGE</div>
+              <div id="screenTimeQualifier" class="qualifier">DAILY AVERAGE</div>
               <div class="primary-row">
                 <span id="screenTimePrimaryValue" class="primary-val">--</span>
               </div>
@@ -288,10 +291,7 @@ export class HealthView {
         <!-- Unified Reading Card (Time | Books) -->
         <div class="metric-card swipeable-card" data-metric="reading">
           <div class="card-top" style="margin-bottom: 6px;">
-            <div class="hlth-title-row">
-              <div id="readingTitle" class="card-title" style="color: var(--purple);">Reading</div>
-              <span id="readingBadge" class="delta-pill hidden"></span>
-            </div>
+            <div id="readingTitle" class="card-title" style="color: var(--orange);">Reading</div>
             <div class="hlth-mini-toggle" role="tablist" aria-label="Reading Metric">
               <button type="button" data-reading-mode="time" class="hlth-mini-btn active-time">Time</button>
               <button type="button" data-reading-mode="books" class="hlth-mini-btn">Books</button>
@@ -305,6 +305,7 @@ export class HealthView {
                 <span id="readingPrimaryValue" class="primary-val">--</span>
                 <span id="readingPrimaryUnit" class="primary-unit"></span>
               </div>
+              <span id="readingBadge" class="delta-pill hidden" style="display: inline-block; margin-top: 4px;"></span>
             </div>
             <div class="hlth-head-right">
               ${dateNavHtml("readingDateRange")}
@@ -464,14 +465,20 @@ export class HealthView {
     const isAllTime = scale === "ALL";
     const prevBtn = cardEl.querySelector(".prev-period-btn");
     const nextBtn = cardEl.querySelector(".next-period-btn");
-    if (prevBtn) prevBtn.disabled = isAllTime;
-    if (nextBtn) nextBtn.disabled = isAllTime || offset === 0;
+    if (prevBtn) {
+      prevBtn.disabled = isAllTime;
+      prevBtn.classList.toggle("hidden", isAllTime);
+    }
+    if (nextBtn) {
+      nextBtn.disabled = isAllTime || offset === 0;
+      nextBtn.classList.toggle("hidden", isAllTime);
+    }
 
     if (metric === "activity") {
       const actMeta = {
         steps: { field: "steps", title: "Steps", color: "#ff9f0a", unit: "steps" },
-        energy: { field: "activeEnergy", title: "Active Energy", color: "#fb7185", unit: "kcal" },
-        exercise: { field: "exerciseMinutes", title: "Exercise Minutes", color: "#c4f766", unit: "min" }
+        energy: { field: "activeEnergy", title: "Active Energy", color: "#ff5c7c", unit: "kcal" },
+        exercise: { field: "exerciseMinutes", title: "Exercise Minutes", color: "#9ee02e", unit: "min" }
       }[this.activeActivity];
 
       const series = this.buildMetricSeries(actMeta.field, scale, offset);

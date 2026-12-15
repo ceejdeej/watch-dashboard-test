@@ -10,10 +10,10 @@ Optimized for OLED Apple Watch Ultra, iPhone & Desktop
 --text: #ffffff;
 --muted: #b2b2bc;
 --orange: #ff9f0a;
---rose: #fb7185;
+--rose: #ff5c7c;
 --red: #ff375f;
 --green: #30d158;
---lime: #c4f766;
+--lime: #9ee02e;
 --purple: #bf5af2;
 --blue: #0a84ff;
 --discord: #7b88ff;
@@ -52,9 +52,9 @@ z-index: 0;
 background: radial-gradient(ellipse at 50% -20%, var(--route-tint, rgba(255, 159, 10, 0.10)), transparent 72%);
 }
 
-body[data-route="hub"] { --route-tint: rgba(196, 247, 102, 0.14); }
-body[data-route="health"] { --route-tint: rgba(251, 113, 133, 0.22); }
-body[data-route="exercise"] { --route-tint: rgba(196, 247, 102, 0.22); }
+body[data-route="hub"] { --route-tint: rgba(158, 224, 46, 0.14); }
+body[data-route="health"] { --route-tint: rgba(255, 92, 124, 0.24); }
+body[data-route="exercise"] { --route-tint: rgba(158, 224, 46, 0.22); }
 body[data-route="stocks"] { --route-tint: rgba(191, 90, 242, 0.22); }
 body[data-route="social"] { --route-tint: rgba(10, 132, 255, 0.22); }
 body[data-route="discord"] { --route-tint: rgba(123, 136, 255, 0.24); }
@@ -240,15 +240,15 @@ justify-content: flex-start;
 }
 
 .hub-tile[data-route="health"] {
-background: linear-gradient(155deg, rgba(251, 113, 133, 0.28) 0%, rgba(251, 113, 133, 0.09) 52%, #111115 100%);
-border-color: rgba(251, 113, 133, 0.28);
-box-shadow: inset 0 1px 0 rgba(251, 113, 133, 0.34);
+background: linear-gradient(155deg, rgba(255, 92, 124, 0.30) 0%, rgba(255, 92, 124, 0.09) 52%, #111115 100%);
+border-color: rgba(255, 92, 124, 0.32);
+box-shadow: inset 0 1px 0 rgba(255, 92, 124, 0.38);
 }
 
 .hub-tile[data-route="exercise"] {
-background: linear-gradient(155deg, rgba(196, 247, 102, 0.22) 0%, rgba(196, 247, 102, 0.07) 52%, #111115 100%);
-border-color: rgba(196, 247, 102, 0.30);
-box-shadow: inset 0 1px 0 rgba(196, 247, 102, 0.36);
+background: linear-gradient(155deg, rgba(158, 224, 46, 0.23) 0%, rgba(158, 224, 46, 0.07) 52%, #111115 100%);
+border-color: rgba(158, 224, 46, 0.32);
+box-shadow: inset 0 1px 0 rgba(158, 224, 46, 0.38);
 }
 
 .hub-tile[data-route="exercise"][data-cycle-state="warn"] {
@@ -410,6 +410,21 @@ font-weight: 700;
 color: var(--muted);
 margin-top: 4px;
 white-space: nowrap;
+}
+
+.hub-big-sub.is-mkt-open {
+display: inline-flex;
+align-items: center;
+gap: 5px;
+color: rgba(255, 255, 255, 0.88);
+}
+
+.hub-mkt-dot {
+width: 6px;
+height: 6px;
+border-radius: 50%;
+background: var(--green);
+flex-shrink: 0;
 }
 
 .hub-sub-dot {
@@ -1287,8 +1302,8 @@ color: #ffb340;
 }
 
 .ex-watch-row.is-amrap {
-background: rgba(196, 247, 102, 0.16);
-border: 1.5px solid rgba(196, 247, 102, 0.50);
+background: rgba(158, 224, 46, 0.16);
+border: 1.5px solid rgba(158, 224, 46, 0.52);
 box-shadow: inset 3px 0 0 var(--lime);
 }
 
@@ -1962,10 +1977,15 @@ text-overflow: ellipsis;
 font-size: 10.5px;
 font-weight: 800;
 color: var(--red);
-background: rgba(255, 55, 95, 0.16);
+background: rgba(255, 55, 95, 0.18);
 padding: 1px 5px;
 border-radius: 4px;
 flex-shrink: 0;
+}
+
+.ff-inj-tag.is-q {
+color: var(--orange);
+background: rgba(255, 159, 10, 0.18);
 }
 
 .ff-game-line {
