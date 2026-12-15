@@ -678,6 +678,13 @@ class DashboardApp {
 
       const stkTs = this.renderModuleTimestampHtml("stocks");
       const marketOpen = this.isUsMarketOpen();
+      let stkSubHtml = `<div class="hub-big-sub ${marketOpen ? "is-mkt-open" : ""}">${marketOpen ? `<span class="hub-mkt-dot"></span>Market Open` : "Market Closed"}</div>`;
+      if (stk && stk.benchmark) {
+        const bm = stk.benchmark;
+        const bmSign = bm.changePct >= 0 ? "+" : "";
+        const bmCls = bm.changePct >= 0 ? "is-good" : "is-warn";
+        stkSubHtml = `<div class="hub-big-sub is-sp-bench"><span class="hub-stk-dot" style="background: ${bm.color};"></span><span>${this.escapeHtml(bm.label)}</span><span class="hub-sub-dot">·</span><span class="hub-sp-pct ${bmCls}">${bmSign}${bm.changePct.toFixed(1)}%</span></div>`;
+      }
       stkTile.innerHTML = `
         <div class="tile-head">
           <span class="tile-kicker is-inline" style="color: var(--purple);">
@@ -687,7 +694,7 @@ class DashboardApp {
         </div>
         <div class="hub-hero-center">
           <div class="hub-big-num is-pct ${pctCls}">${pctHtml}</div>
-          <div class="hub-big-sub ${marketOpen ? "is-mkt-open" : ""}">${marketOpen ? `<span class="hub-mkt-dot"></span>Market Open` : "Market Closed"}</div>
+          ${stkSubHtml}
         </div>
         ${holdingsVisualHtml}
       `;

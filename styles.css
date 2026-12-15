@@ -427,6 +427,22 @@ background: var(--green);
 flex-shrink: 0;
 }
 
+.hub-big-sub.is-sp-bench {
+display: inline-flex;
+align-items: center;
+justify-content: center;
+gap: 4px;
+color: var(--muted);
+}
+
+.hub-sp-pct.is-good {
+color: rgba(48, 209, 88, 0.85);
+}
+
+.hub-sp-pct.is-warn {
+color: rgba(255, 55, 95, 0.85);
+}
+
 .hub-sub-dot {
 opacity: 0.55;
 margin: 0 1px;

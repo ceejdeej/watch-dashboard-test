@@ -113,9 +113,12 @@ export class StocksView {
     const seen = new Set();
     const holdingPool = [];
     const allocation = [];
+    const spTickers = new Set(["VOO", "SPY", "IVV", "SPLG"]);
+    let benchmark = null;
 
     this.holdings.forEach((h, idx) => {
       if (!h || !h.ticker) return;
+      const tickerUp = String(h.ticker).toUpperCase();
       const color = this.getTickerColor(h.ticker, idx);
       const weight = Number(h.weightPct || 0);
       const value = Number(h.value || 0);
@@ -126,7 +129,17 @@ export class StocksView {
           color
         });
       }
-      if (h.ticker === "CASH" || h.changePct === null || h.changePct === undefined) return;
+      if (tickerUp === "CASH" || h.changePct === null || h.changePct === undefined) return;
+      if (!benchmark && spTickers.has(tickerUp)) {
+        benchmark = {
+          ticker: h.ticker,
+          label: "S&P 500",
+          changePct: Number(h.changePct),
+          color
+        };
+        seen.add(h.ticker);
+        return;
+      }
       seen.add(h.ticker);
       holdingPool.push({
         ticker: h.ticker,
@@ -137,11 +150,28 @@ export class StocksView {
       });
     });
 
-    // Sort holdings largest-first by portfolio size
+    // If S&P 500 ETF isn't in holdings, check watchlist for benchmark
+    if (!benchmark) {
+      this.watchlist.forEach((w, idx) => {
+        if (benchmark || !w || !w.ticker || w.changePct === null || w.changePct === undefined) return;
+        const tickerUp = String(w.ticker).toUpperCase();
+        if (spTickers.has(tickerUp)) {
+          benchmark = {
+            ticker: w.ticker,
+            label: "S&P 500",
+            changePct: Number(w.changePct),
+            color: this.getTickerColor(w.ticker, this.holdings.length + idx)
+          };
+          seen.add(w.ticker);
+        }
+      });
+    }
+
+    // Sort remaining holdings largest-first by portfolio size
     holdingPool.sort((a, b) => b.sizeMetric - a.sizeMetric);
     const top = holdingPool.slice(0, 3);
 
-    // Fallback to watchlist only if fewer than 3 holdings exist
+    // Fallback to watchlist only if fewer than 3 non-benchmark holdings exist
     if (top.length < 3) {
       this.watchlist.forEach((w, idx) => {
         if (top.length >= 3) return;
@@ -168,6 +198,7 @@ export class StocksView {
 
     return {
       dayPct,
+      benchmark,
       movers: top.map(item => ({
         ticker: item.ticker,
         changePct: item.changePct,
