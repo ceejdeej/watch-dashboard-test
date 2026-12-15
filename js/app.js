@@ -477,7 +477,7 @@ class DashboardApp {
       const ex = this.views.exercise.getHubTileData();
       const cycleState = ex ? ex.state : "onpace";
       exTile.dataset.cycleState = cycleState;
-      const barColor = cycleState === "late" ? "var(--red)" : (cycleState === "warn" ? "var(--orange)" : "var(--green)");
+      const barColor = cycleState === "late" ? "var(--red)" : (cycleState === "warn" ? "var(--orange)" : "var(--lime)");
       const statusHtml = ex
         ? `<span class="hub-ex-status" style="color: ${barColor};">Day ${ex.dayNum}/${ex.targetDays} · ${ex.badgeText}</span>`
         : `<span class="tile-meta">Tap to view lifts</span>`;
@@ -515,7 +515,7 @@ class DashboardApp {
           : `<div class="hub-wt-trend is-neutral">${h.latestWeight} <span class="hub-wt-unit">lb</span></div>`;
         const sparkColor = h.weightDeltaClass === "is-good"
           ? "#30d158"
-          : (h.weightDeltaClass === "is-warn" ? "#ff375f" : "#ff9f0a");
+          : (h.weightDeltaClass === "is-warn" ? "#ff375f" : "#fb7185");
         const sparkSvg = this.buildMiniSparklineSvg(h.weightSeries, sparkColor);
         weightSectionHtml = `
           <div class="hub-mid-section hub-wt-section">
@@ -537,7 +537,7 @@ class DashboardApp {
 
       healthTile.innerHTML = `
         <div class="tile-head">
-          <span class="tile-kicker is-inline" style="color: var(--orange);">
+          <span class="tile-kicker is-inline" style="color: var(--rose);">
             <span class="tile-title-icon">${titleIcons.health}</span>HEALTH
           </span>
           ${healthDateHtml}

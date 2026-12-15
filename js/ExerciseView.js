@@ -241,7 +241,7 @@ export class ExerciseView {
     if (!this.days.length) {
       return `
         <div class="scaffold-card">
-          <div class="scaffold-title" style="color: var(--green);">5/3/1 Training</div>
+          <div class="scaffold-title" style="color: var(--lime);">5/3/1 Training</div>
           <p class="scaffold-desc">No workout rows found in the "Exercise" tab yet.</p>
         </div>
       `;
@@ -459,7 +459,7 @@ export class ExerciseView {
     if (!this.cycles.length) {
       return `
         <div class="scaffold-card">
-          <div class="scaffold-title" style="color: var(--green);">Cycle Progress</div>
+          <div class="scaffold-title" style="color: var(--lime);">Cycle Progress</div>
           <p class="scaffold-desc">
             Add a "Cycles" tab to your Google Sheet with columns:<br />
             <strong>Date | PullUpsTM | DipsTM | TargetDays</strong>
@@ -481,7 +481,7 @@ export class ExerciseView {
     const activeTarget = latestCycle.targetDays || 21;
     const overDays = activeDayNum - activeTarget;
     const cyclePct = Math.min(100, Math.round((activeDayNum / activeTarget) * 100));
-    const cycleBarColor = overDays > 4 ? "var(--red)" : (overDays > 0 ? "var(--orange)" : "var(--green)");
+    const cycleBarColor = overDays > 4 ? "var(--red)" : (overDays > 0 ? "var(--orange)" : "var(--lime)");
     const currentCyclePill = `<span class="delta-pill ${overDays > 0 ? "delta-warn" : "delta-good"}">Day ${activeDayNum} / ${activeTarget}</span>`;
 
     // Average deviation & cycle length across visible completed cycles
@@ -500,13 +500,13 @@ export class ExerciseView {
 
     const isPull = this.activeProgressLift === "pullUps";
     const activeSummary = isPull ? pullSummary : dipsSummary;
-    const activeColor = isPull ? "var(--green)" : "var(--blue)";
+    const activeColor = isPull ? "var(--lime)" : "var(--blue)";
     const activeTitle = isPull ? "Pull-Ups TM" : "Dips TM";
 
     return `
       <!-- 2-Column TM Summary Switcher -->
       <div class="metric-card ex-tm-switcher" role="tablist" aria-label="Training Max Lift">
-        <button type="button" data-prog-lift="pullUps" class="hlth-sum-btn ${isPull ? "active" : ""}" style="--sum-accent: var(--green);">
+        <button type="button" data-prog-lift="pullUps" class="hlth-sum-btn ${isPull ? "active" : ""}" style="--sum-accent: var(--lime);">
           <span class="hlth-sum-lbl">PULL-UPS</span>
           <span class="hlth-sum-val">${pullSummary.latest}${pullSummary.latest !== "--" ? " lb" : ""}</span>
           <span class="hlth-sum-bar"></span>
@@ -602,7 +602,7 @@ export class ExerciseView {
       "exTmChart",
       labels,
       visible.map(c => (isPull ? c.pullUpsTM : c.dipsTM)),
-      isPull ? "#30d158" : "#0a84ff"
+      isPull ? "#a3e635" : "#0a84ff"
     );
 
     const devItems = this.buildDeviationItems(visible);
@@ -702,7 +702,7 @@ export class ExerciseView {
     const labels = devItems.map(d => d.label);
     const barValues = devItems.map(d => d.deviation);
     const barColors = devItems.map(d => {
-      if (d.deviation <= 0) return "#30d158";
+      if (d.deviation <= 0) return "#a3e635";
       if (d.deviation <= 4) return "#ff9f0a";
       return "#ff375f";
     });
@@ -731,7 +731,7 @@ export class ExerciseView {
             showLine: false,
             pointRadius: 4.5,
             pointHoverRadius: 6,
-            pointBackgroundColor: "#30d158",
+            pointBackgroundColor: "#a3e635",
             pointBorderColor: "#000000",
             pointBorderWidth: 1.5
           }

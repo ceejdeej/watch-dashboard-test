@@ -10,8 +10,10 @@ Optimized for OLED Apple Watch Ultra, iPhone & Desktop
 --text: #ffffff;
 --muted: #8e8e93;
 --orange: #ff9f0a;
+--rose: #fb7185;
 --red: #ff375f;
 --green: #30d158;
+--lime: #a3e635;
 --purple: #bf5af2;
 --blue: #0a84ff;
 --discord: #5865f2;
@@ -50,16 +52,16 @@ z-index: 0;
 background: radial-gradient(ellipse at 50% -20%, var(--route-tint, rgba(255, 159, 10, 0.10)), transparent 72%);
 }
 
-body[data-route="hub"] { --route-tint: rgba(255, 159, 10, 0.10); }
-body[data-route="health"] { --route-tint: rgba(255, 159, 10, 0.22); }
-body[data-route="exercise"] { --route-tint: rgba(48, 209, 88, 0.22); }
+body[data-route="hub"] { --route-tint: rgba(163, 230, 53, 0.12); }
+body[data-route="health"] { --route-tint: rgba(251, 113, 133, 0.22); }
+body[data-route="exercise"] { --route-tint: rgba(163, 230, 53, 0.22); }
 body[data-route="stocks"] { --route-tint: rgba(191, 90, 242, 0.22); }
 body[data-route="social"] { --route-tint: rgba(10, 132, 255, 0.22); }
 body[data-route="discord"] { --route-tint: rgba(88, 101, 242, 0.24); }
 body[data-route="fantasy"] { --route-tint: rgba(10, 132, 255, 0.22); }
 
-body[data-route="health"] .page-title { color: var(--orange); }
-body[data-route="exercise"] .page-title { color: var(--green); }
+body[data-route="health"] .page-title { color: var(--rose); }
+body[data-route="exercise"] .page-title { color: var(--lime); }
 body[data-route="stocks"] .page-title { color: var(--purple); }
 body[data-route="social"] .page-title { color: var(--blue); }
 body[data-route="discord"] .page-title { color: var(--discord); }
@@ -238,15 +240,15 @@ justify-content: flex-start;
 }
 
 .hub-tile[data-route="health"] {
-background: linear-gradient(155deg, rgba(255, 159, 10, 0.30) 0%, rgba(255, 159, 10, 0.09) 52%, #111115 100%);
-border-color: rgba(255, 159, 10, 0.28);
-box-shadow: inset 0 1px 0 rgba(255, 159, 10, 0.35);
+background: linear-gradient(155deg, rgba(251, 113, 133, 0.28) 0%, rgba(251, 113, 133, 0.09) 52%, #111115 100%);
+border-color: rgba(251, 113, 133, 0.28);
+box-shadow: inset 0 1px 0 rgba(251, 113, 133, 0.34);
 }
 
 .hub-tile[data-route="exercise"] {
-background: linear-gradient(155deg, rgba(48, 209, 88, 0.28) 0%, rgba(48, 209, 88, 0.08) 52%, #111115 100%);
-border-color: rgba(48, 209, 88, 0.28);
-box-shadow: inset 0 1px 0 rgba(48, 209, 88, 0.34);
+background: linear-gradient(155deg, rgba(163, 230, 53, 0.26) 0%, rgba(163, 230, 53, 0.08) 52%, #111115 100%);
+border-color: rgba(163, 230, 53, 0.28);
+box-shadow: inset 0 1px 0 rgba(163, 230, 53, 0.34);
 }
 
 .hub-tile[data-route="exercise"][data-cycle-state="warn"] {
@@ -1083,7 +1085,7 @@ cursor: pointer;
 }
 
 .hlth-tab-btn.active {
-background: var(--orange);
+background: var(--rose);
 color: #000000;
 }
 
@@ -1268,7 +1270,7 @@ cursor: pointer;
 }
 
 .ex-tab-btn.active {
-background: var(--green);
+background: var(--lime);
 color: #000000;
 }
 
@@ -1322,8 +1324,8 @@ text-overflow: ellipsis;
 }
 
 .ex-sel-pill.active {
-background: var(--green);
-border-color: var(--green);
+background: var(--lime);
+border-color: var(--lime);
 color: #000000;
 }
 
@@ -1337,7 +1339,7 @@ margin-bottom: 8px;
 .ex-card-title {
 font-size: 15px;
 font-weight: 700;
-color: var(--green);
+color: var(--lime);
 }
 
 .ex-card-sub {
@@ -1385,8 +1387,8 @@ opacity: 0.65;
 }
 
 .ex-watch-row.is-amrap {
-background: rgba(48, 209, 88, 0.14);
-border: 1px solid rgba(48, 209, 88, 0.35);
+background: rgba(163, 230, 53, 0.14);
+border: 1px solid rgba(163, 230, 53, 0.35);
 }
 
 .ex-num-big {
@@ -1396,7 +1398,7 @@ font-weight: 700;
 }
 
 .ex-amrap-reps {
-color: var(--green);
+color: var(--lime);
 font-weight: 800;
 }
 
