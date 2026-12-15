@@ -114,6 +114,7 @@ export class StocksView {
     const holdingPool = [];
     const allocation = [];
     const spTickers = new Set(["VOO", "SPY", "IVV", "SPLG"]);
+    const hubExcludeTickers = new Set(["CASH", "VXUS"]);
     let benchmark = null;
 
     this.holdings.forEach((h, idx) => {
@@ -129,7 +130,10 @@ export class StocksView {
           color
         });
       }
-      if (tickerUp === "CASH" || h.changePct === null || h.changePct === undefined) return;
+      if (hubExcludeTickers.has(tickerUp) || h.changePct === null || h.changePct === undefined) {
+        seen.add(h.ticker);
+        return;
+      }
       if (!benchmark && spTickers.has(tickerUp)) {
         benchmark = {
           ticker: h.ticker,
@@ -175,7 +179,8 @@ export class StocksView {
     if (top.length < 3) {
       this.watchlist.forEach((w, idx) => {
         if (top.length >= 3) return;
-        if (!w || !w.ticker || seen.has(w.ticker) || w.changePct === null || w.changePct === undefined) return;
+        const wUp = w && w.ticker ? String(w.ticker).toUpperCase() : "";
+        if (!w || !w.ticker || seen.has(w.ticker) || hubExcludeTickers.has(wUp) || w.changePct === null || w.changePct === undefined) return;
         seen.add(w.ticker);
         top.push({
           ticker: w.ticker,
